@@ -260,10 +260,10 @@ export const NAVIGATION: readonly NavGroup[] = [
       },
       {
         label: 'Relatórios',
-        path: 'relatorios',
+        path: 'relatorios/associados',
         icon: 'bar-chart',
-        description: 'Relatórios gerenciais',
-        available: false,
+        description: `${TERMOS.membros} por filtros, com exportação em Excel, CSV e PDF`,
+        available: true,
       },
     ],
   },

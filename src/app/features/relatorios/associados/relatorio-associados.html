@@ -1,0 +1,268 @@
+<header class="page-header">
+  <div class="page-header__text">
+    <p class="page-eyebrow">Relatórios</p>
+    <h1 class="page-title">{{ termos.membros }} por filtros</h1>
+    <p class="page-subtitle">Combine filtros, escolha as colunas e exporte em Excel, CSV ou PDF.</p>
+  </div>
+  <div class="page-header__actions">
+    <button type="button" class="btn btn--secondary" (click)="exportar('xls')" [disabled]="!!exportando() || !resultado()?.total">
+      @if (exportando() === 'xls') { <span class="spinner" aria-hidden="true"></span> } @else { <app-icon name="download" /> }
+      Excel
+    </button>
+    <button type="button" class="btn btn--secondary" (click)="exportar('csv')" [disabled]="!!exportando() || !resultado()?.total">
+      @if (exportando() === 'csv') { <span class="spinner" aria-hidden="true"></span> } @else { <app-icon name="file-text" /> }
+      CSV
+    </button>
+    <button type="button" class="btn btn--secondary" (click)="imprimir()" [disabled]="!!exportando() || !resultado()?.total">
+      @if (exportando() === 'pdf') { <span class="spinner" aria-hidden="true"></span> } @else { <app-icon name="printer" /> }
+      Imprimir / PDF
+    </button>
+  </div>
+</header>
+
+@if (erroExportar(); as msg) {
+  <app-alert tone="danger">{{ msg }}</app-alert>
+}
+
+<div class="layout" [class.is-fechado]="!filtrosAbertos()">
+  <!-- Filtros -->
+  <section class="card filtros" aria-labelledby="t-filtros">
+    <header class="filtros__cab">
+      <h2 class="bloco__titulo" id="t-filtros">
+        Filtros @if (qtdFiltros()) { <span class="contador">{{ qtdFiltros() }}</span> }
+      </h2>
+      <button type="button" class="link-button filtros__alternar" (click)="filtrosAbertos.set(!filtrosAbertos())" [attr.aria-expanded]="filtrosAbertos()">
+        {{ filtrosAbertos() ? 'Recolher' : 'Mostrar filtros' }}
+      </button>
+    </header>
+
+    @if (filtrosAbertos()) {
+      @if (opcoesEstado().status === 'error') {
+        <app-alert tone="warning">
+          Não foi possível carregar as listas dos filtros.
+          <button type="button" class="link-button" (click)="recarregarOpcoes()">Tentar de novo</button>
+        </app-alert>
+      }
+      <form class="filtros__form" [formGroup]="form" (ngSubmit)="gerar()" novalidate>
+        <app-text-field label="Nome, matrícula ou CPF" [control]="form.controls.texto" [maiusculas]="false" />
+
+        <fieldset class="grupo">
+          <legend>Situação e vínculo</legend>
+          <app-multi-escolha label="Situação" [control]="ctl('status')" [itens]="itensStatus()" />
+          <app-multi-escolha label="Vínculo" [control]="ctl('tiposVinculo')" [itens]="itensVinculo()" />
+          <app-multi-escolha label="Instituição" [control]="ctl('instituicoes')" [itens]="itensInstituicao()" todos="Todas" />
+          <app-multi-escolha label="Unidade" [control]="ctl('unidades')" [itens]="itensUnidade()" todos="Todas" />
+          <app-multi-escolha label="Graduação" [control]="ctl('graduacoes')" [itens]="itensGraduacao()" todos="Todas" />
+          <app-multi-escolha label="Quadro" [control]="ctl('quadros')" [itens]="itensQuadro()" />
+          <app-multi-escolha label="Tipo de sócio" [control]="ctl('tiposSocio')" [itens]="itensTipoSocio()" />
+          <app-multi-escolha label="Forma de pagamento" [control]="ctl('formasPagamento')" [itens]="itensForma()" todos="Todas" />
+          <app-multi-escolha label="Empresa conveniada" [control]="ctl('empresas')" [itens]="itensEmpresa()" todos="Todas" />
+          <app-multi-escolha label="Com convênio ativo" [control]="ctl('convenios')" [itens]="itensConvenio()" todos="Qualquer" />
+        </fieldset>
+
+        <fieldset class="grupo">
+          <legend>Datas</legend>
+          <div class="par">
+            <app-text-field label="Adesão de" type="date" [control]="form.controls.adesaoDe" [maiusculas]="false" />
+            <app-text-field label="até" type="date" [control]="form.controls.adesaoAte" [maiusculas]="false" />
+          </div>
+          <div class="par">
+            <app-text-field label="Desligamento de" type="date" [control]="form.controls.desligamentoDe" [maiusculas]="false" />
+            <app-text-field label="até" type="date" [control]="form.controls.desligamentoAte" [maiusculas]="false" />
+          </div>
+        </fieldset>
+
+        <fieldset class="grupo">
+          <legend>Dados pessoais</legend>
+          <app-multi-escolha label="Sexo" [control]="ctl('sexos')" [itens]="itensSexo()" />
+          <app-multi-escolha label="Estado civil" [control]="ctl('estadosCivis')" [itens]="itensEstadoCivil()" />
+          <div class="par">
+            <div class="field">
+              <label class="field__label" for="rel-idade-min">Idade mínima</label>
+              <input id="rel-idade-min" class="field__input" type="number" min="0" max="130" inputmode="numeric" [formControl]="form.controls.idadeMin" />
+            </div>
+            <div class="field">
+              <label class="field__label" for="rel-idade-max">Idade máxima</label>
+              <input id="rel-idade-max" class="field__input" type="number" min="0" max="130" inputmode="numeric" [formControl]="form.controls.idadeMax" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="field__label" for="rel-aniv">Aniversariantes do mês</label>
+            <select id="rel-aniv" class="field__input" [formControl]="form.controls.aniversarioMes">
+              <option [ngValue]="null">Qualquer mês</option>
+              @for (m of meses; track m; let i = $index) {
+                <option [ngValue]="i + 1">{{ m }}</option>
+              }
+            </select>
+          </div>
+          <div class="par">
+            <div class="field">
+              <label class="field__label" for="rel-dep">Dependentes</label>
+              <select id="rel-dep" class="field__input" [formControl]="form.controls.dependentes">
+                <option value="">Tanto faz</option>
+                <option value="COM">Com dependentes</option>
+                <option value="SEM">Sem dependentes</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field__label" for="rel-res">Restrição</label>
+              <select id="rel-res" class="field__input" [formControl]="form.controls.restricao">
+                <option value="">Tanto faz</option>
+                <option value="COM">Com restrição</option>
+                <option value="SEM">Sem restrição</option>
+              </select>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="grupo">
+          <legend>Endereço</legend>
+          <app-multi-escolha label="UF" [control]="ctl('estados')" [itens]="itensUf()" todos="Todas" />
+          <app-text-field label="Cidade contém" [control]="form.controls.cidade" [maiusculas]="false" />
+          <app-text-field label="Bairro contém" [control]="form.controls.bairro" [maiusculas]="false" />
+        </fieldset>
+
+        @if (errosForm().length) {
+          <app-alert tone="warning">
+            @for (e of errosForm(); track e) { <span class="erro">{{ e }}</span> }
+          </app-alert>
+        }
+
+        <div class="filtros__acoes">
+          <button type="submit" class="btn btn--primary">
+            <app-icon name="search" /> Gerar relatório
+          </button>
+          <button type="button" class="btn btn--secondary" (click)="limpar()">Limpar</button>
+        </div>
+      </form>
+    }
+  </section>
+
+  <!-- Resultado -->
+  <div class="resultado" [class.is-stale]="carregando() && resultado()" [attr.aria-busy]="carregando()">
+    @if (filtrosDescritos().length) {
+      <ul class="chips" aria-label="Filtros aplicados">
+        @for (f of filtrosDescritos(); track f) { <li class="chip">{{ f }}</li> }
+      </ul>
+    }
+
+    @if (erro(); as kind) {
+      <section class="card"><app-load-error [kind]="kind" (retry)="recarregar()" /></section>
+    } @else if (resultado(); as r) {
+      <div class="resumo">
+        <article class="card total">
+          <p class="total__rotulo">Encontrados</p>
+          <p class="total__valor">{{ r.total | number }}</p>
+          <p class="total__sub">{{ qtdFiltros() ? 'com os filtros aplicados' : 'todos os ' + termos.membrosMin }}</p>
+        </article>
+        <article class="card situacoes" aria-label="Por situação">
+          <p class="total__rotulo">Por situação</p>
+          @if (r.porStatus.length) {
+            <ul class="situacoes__lista">
+              @for (s of r.porStatus; track $index) {
+                <li><span>{{ s.nome ?? 'Não informada' }}</span><strong>{{ s.total | number }}</strong></li>
+              }
+            </ul>
+          } @else {
+            <p class="total__sub">—</p>
+          }
+        </article>
+      </div>
+
+      <section class="card bloco" aria-labelledby="t-grupos">
+        <header class="bloco__cab">
+          <h2 class="bloco__titulo" id="t-grupos">Por {{ nomeAgrupamento().toLowerCase() }}</h2>
+          <div class="field field--inline">
+            <label class="field__label" for="rel-agrupar">Agrupar por</label>
+            <select id="rel-agrupar" class="field__input" [value]="agrupar()" (change)="setAgrupar($event)">
+              @for (a of agrupamentos; track a.key) { <option [value]="a.key">{{ a.nome }}</option> }
+            </select>
+          </div>
+        </header>
+        <app-barras [itens]="r.grupos" [titulo]="'Por ' + nomeAgrupamento().toLowerCase()" [limite]="12" vazio="Nenhum registro." />
+      </section>
+
+      <section class="card bloco" aria-labelledby="t-lista">
+        <header class="bloco__cab bloco__cab--wrap">
+          <h2 class="bloco__titulo" id="t-lista">Lista</h2>
+          <div class="lista__ctrl">
+            <div class="field field--inline">
+              <label class="field__label" for="rel-ordem">Ordenar por</label>
+              <select id="rel-ordem" class="field__input" [value]="ordenar()" (change)="setOrdenar($event)">
+                @for (o of ordenacoes; track o.key) { <option [value]="o.key">{{ o.nome }}</option> }
+              </select>
+            </div>
+            <details class="colunas">
+              <summary class="btn btn--secondary btn--sm"><app-icon name="sliders" /> Colunas ({{ colunas().length }})</summary>
+              <div class="colunas__painel">
+                <ul>
+                  @for (c of todasColunas; track c.key) {
+                    <li>
+                      <label class="colunas__item">
+                        <input type="checkbox" [checked]="colunas().includes(c.key)" [disabled]="colunas().length === 1 && colunas().includes(c.key)" (change)="alternarColuna(c.key)" />
+                        {{ c.titulo }}
+                      </label>
+                    </li>
+                  }
+                </ul>
+                <button type="button" class="link-button" (click)="restaurarColunas()">Restaurar padrão</button>
+              </div>
+            </details>
+          </div>
+        </header>
+
+        @if (r.total === 0) {
+          <div class="state">
+            <span class="state__icon"><app-icon name="inbox" /></span>
+            <p class="state__title">Nenhum {{ termos.membroMin }} encontrado</p>
+            <p class="state__text">Ajuste os filtros e gere o relatório de novo.</p>
+          </div>
+        } @else {
+          <div class="tabela-rolagem">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  @for (c of colunasVisiveis(); track c.key) {
+                    <th scope="col" [class.num]="c.numero">{{ c.titulo }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of r.linhas; track l.idAssociado) {
+                  <tr>
+                    @for (c of colunasVisiveis(); track c.key) {
+                      @if (c.key === 'nome' && l.idPessoa !== null) {
+                        <td><a [routerLink]="['/pessoas', l.idPessoa]">{{ l.nome }}</a></td>
+                      } @else {
+                        <td [class.num]="c.numero" [class.cell-mono]="c.key === 'cpf' || c.key === 'matricula'">{{ valor(l, c.key) }}</td>
+                      }
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-pagination
+            [page]="pagina()"
+            [size]="tamanho()"
+            [total]="r.total"
+            [totalPages]="totalPaginas()"
+            [sizeOptions]="tamanhos"
+            [itemLabel]="termos.membrosMin"
+            (pageChange)="setPagina($event)"
+            (sizeChange)="setTamanho($event)"
+          />
+          @if (r.total > maxImpressao) {
+            <p class="nota">A impressão traz os {{ maxImpressao | number }} primeiros; para todos, exporte em Excel ou CSV.</p>
+          }
+        }
+      </section>
+    } @else {
+      <section class="card bloco" aria-busy="true">
+        <span class="skeleton" style="width: 40%"></span>
+        <span class="skeleton" style="width: 70%"></span>
+        <span class="skeleton" style="width: 55%"></span>
+      </section>
+    }
+  </div>
+</div>

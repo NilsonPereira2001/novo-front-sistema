@@ -184,6 +184,16 @@ Código em `features/juridico/painel/`. Endpoints do `JuridicoDashboardControlle
 - **Próximas audiências** (30 dias, as 10 primeiras) e distribuições: processos por situação e por área; atendimentos realizados por tipo e por área no período.
 - **Testes:** `painel-juridico-api.spec.ts`.
 
+### Relatórios › Associados por filtros (`/relatorios/associados`)
+
+Permissão `RELATORIO_ASSOCIADOS` (criada na subida do back; marque no usuário).
+
+- **Filtros combináveis** (listas aceitam vários valores): nome/matrícula/CPF, situação, vínculo, instituição (filtrada pelos vínculos), unidade (filtrada pelas instituições), graduação, quadro, tipo de sócio, forma de pagamento, empresa conveniada, convênio ativo, sexo, estado civil, idade mínima/máxima, aniversariantes do mês, com/sem dependentes, com/sem restrição, UF, cidade, bairro, período de adesão e de desligamento.
+- **Resultado:** total, contagem por situação, gráfico por um agrupamento à escolha (vínculo, unidade, faixa etária, ano de adesão, cidade…), lista paginada com ordenação e colunas escolhidas (lembradas neste navegador).
+- **Exportação:** Excel (.xls, até 65.000 linhas) e CSV (até 50.000) gerados no servidor com as colunas escolhidas; cada exportação fica no log de relatórios. **Imprimir / PDF** abre o relatório formatado (com filtros aplicados e data) em outra janela, até 5.000 linhas.
+- Os filtros ficam na URL: dá para recarregar, voltar e compartilhar o relatório.
+- **Endpoints:** `GET relatorios/associados/opcoes`, `GET relatorios/associados?{filtros}&pagina=&tamanho=&ordenar=&agrupar=`, `GET relatorios/associados/exportar?{filtros}&formato=csv|xls&colunas=…`.
+
 ### Jurídico › Meu painel (`/juridico/meu-painel`)
 
 Painel do advogado logado (`GET juridico/meu-painel?meses=`). Advogado = colaborador ATIVO com cargo de advogado(a) ligado ao usuário; para outros usuários a tela explica que o painel é para advogados (o back responde 404).

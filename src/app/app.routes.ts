@@ -219,6 +219,13 @@ export const routes: Routes = [
         title: pageTitle('Painel jurídico'),
         loadComponent: () => import('./features/juridico/painel/painel-juridico').then((m) => m.PainelJuridicoPage),
       },
+      { path: 'relatorios', pathMatch: 'full', redirectTo: 'relatorios/associados' },
+      {
+        path: 'relatorios/associados',
+        title: pageTitle(`Relatório de ${TERMOS.membrosMin}`),
+        loadComponent: () =>
+          import('./features/relatorios/associados/relatorio-associados').then((m) => m.RelatorioAssociadosPage),
+      },
       {
         path: 'juridico/meu-painel',
         title: pageTitle('Meu painel'),
