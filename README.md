@@ -197,6 +197,23 @@ Textos como `NÃO`, `SEM` ou vazio contam como sem restrição.
   (filtro, agrupamento, coluna e contagem por situação), diretoria (só associado sem restrição pode ser nomeado),
   convênios (aderentes e associados ativos), saúde (titular ativo) e colaboradores (vínculo de associado).
 
+### Relatórios › Financeiros (`/relatorios/financeiro`)
+
+Permissão `RELATORIO_FINANCEIRO` (criada na subida do back; marque no usuário). Escolha o tipo, ajuste os filtros, veja a prévia paginada com totais e gere **PDF** (JasperReports: logo, ID único, gerado por, data/hora, filtros, totais e página X de Y), **Excel** ou **CSV**. Todo arquivo recebe um ID `REL-…` e fica no log de relatórios. Estado na URL (`?tipo=…&filtros`).
+
+| Tipo | Conteúdo | Filtros |
+|---|---|---|
+| Débitos do lançamento | débito a débito: associado, forma, origem, valor, situação, pago em | lançamento*, situação, convênio, forma do associado, busca |
+| Resumo dos lançamentos | um lançamento por linha: total, pago, a receber, atrasado, anistiado, % recebido | ano |
+| Arrecadação por convênio | por convênio/plano/acordo/mensalidade: débitos, total, pago, pendente, % | lançamento, período (geração), convênio |
+| Aderentes de convênio | convênio, associado, situação, adesão, exclusão, valor; valor mensal dos fixos | convênio, adesões ativas/encerradas, situação do associado, busca |
+| Extrato do associado | débitos com lançamento, origem, valor, situação, pagamento; crédito disponível | associado*, período (geração), situação |
+| Inadimplentes | por associado: telefone, situação, qtd e valor em atraso, débito mais antigo | convênio, forma, situação do associado, mínimo de débitos, busca |
+| Recebimentos | pagamentos com origem, lançamento, forma e valor; total por forma | período de pagamento (padrão: mês atual), forma do pagamento, convênio, busca |
+| Créditos de associados | associados com crédito e o valor | situação do associado, forma, busca |
+
+Situações dos débitos iguais às da tela de lançamentos (a receber = EM TRANSAÇÃO ATUAL; atrasado = EM ABERTO e NÃO DEBITADO; anistiado/renegociado); os totais não somam cancelados. Limites: PDF 20.000 linhas, Excel 65.000, CSV 100.000.
+
 ### Relatórios › Associados por filtros (`/relatorios/associados`)
 
 Permissão `RELATORIO_ASSOCIADOS` (criada na subida do back; marque no usuário).

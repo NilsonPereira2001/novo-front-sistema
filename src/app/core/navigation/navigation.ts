@@ -259,10 +259,17 @@ export const NAVIGATION: readonly NavGroup[] = [
         available: false,
       },
       {
-        label: 'Relatórios',
+        label: `Relatório de ${TERMOS.membrosMin}`,
         path: 'relatorios/associados',
         icon: 'bar-chart',
         description: `${TERMOS.membros} por filtros, com exportação em Excel, CSV e PDF`,
+        available: true,
+      },
+      {
+        label: 'Relatórios financeiros',
+        path: 'relatorios/financeiro',
+        icon: 'receipt',
+        description: 'Lançamentos, convênios, extrato, inadimplentes, recebimentos e créditos',
         available: true,
       },
     ],
