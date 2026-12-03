@@ -25,7 +25,6 @@ import { Icon } from '../../../shared/components/icon/icon';
 import { LoadError } from '../../../shared/components/load-error/load-error';
 import { loadFrom } from '../../../shared/data/load-state';
 import { CpfPipe } from '../../../shared/pipes/cpf.pipe';
-import { DisplayValuePipe } from '../../../shared/pipes/display-value.pipe';
 import { TelefonePipe } from '../../../shared/pipes/telefone.pipe';
 import { isRecord } from '../../../shared/utils/json-read';
 import { initials } from '../../../shared/utils/text';
@@ -67,7 +66,6 @@ import {
     Icon,
     LoadError,
     CpfPipe,
-    DisplayValuePipe,
     TelefonePipe,
     AbaDados,
     AbaConvenios,
