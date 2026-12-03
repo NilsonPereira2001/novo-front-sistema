@@ -20,7 +20,7 @@
         <span class="cab__foto" aria-hidden="true">{{ initials(f.nome) }}</span>
         <div class="cab__texto">
           <div class="cab__tags">
-            <span class="status" [attr.data-tone]="tom(f.status)"><span class="status__dot"></span>{{ f.status | displayValue }}</span>
+            @let sit = situacaoDe(f.status, f.restricao);<span class="status" [attr.data-tone]="tomSit(sit)"><span class="status__dot"></span>{{ sit }}</span>
             @if (f.tipoVinculo) { <span class="tag">{{ f.tipoVinculo }}</span> }
           </div>
           <h1 class="cab__nome" id="fin-nome">{{ f.nome }}</h1>

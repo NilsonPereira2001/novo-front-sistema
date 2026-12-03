@@ -184,6 +184,19 @@ Código em `features/juridico/painel/`. Endpoints do `JuridicoDashboardControlle
 - **Próximas audiências** (30 dias, as 10 primeiras) e distribuições: processos por situação e por área; atendimentos realizados por tipo e por área no período.
 - **Testes:** `painel-juridico-api.spec.ts`.
 
+## Regra: situação do associado (status + restrição)
+
+Sempre que o sistema mostra ou filtra a situação de um associado, ela é **status + restrição**:
+sem restrição, o associado está **ATIVO**; com restrição, a própria restrição diz o motivo
+(`AGUARDANDO ADESÃO`, `AGUARDANDO DESLIGAMENTO`, `DESLIGADO`, `ADESÃO INDEFERIDO`, `TITULAR DESLIGADO`…).
+Textos como `NÃO`, `SEM` ou vazio contam como sem restrição.
+
+- Front: `shared/utils/situacao-associado.ts` (`situacaoAssociado`, `associadoAtivo`, `tomSituacao`).
+- Back: `util/SituacaoAssociado.java` (`de`, `ativo` e as expressões JPQL `SITUACAO_A` / `ATIVO_A`).
+- Aplicado em: lista e ficha de associados/dependentes, financeiro (lista, filtro e ficha), relatório de associados
+  (filtro, agrupamento, coluna e contagem por situação), diretoria (só associado sem restrição pode ser nomeado),
+  convênios (aderentes e associados ativos), saúde (titular ativo) e colaboradores (vínculo de associado).
+
 ### Relatórios › Associados por filtros (`/relatorios/associados`)
 
 Permissão `RELATORIO_ASSOCIADOS` (criada na subida do back; marque no usuário).

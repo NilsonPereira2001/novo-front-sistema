@@ -14,6 +14,7 @@ import { CpfPipe } from '../../../../shared/pipes/cpf.pipe';
 import { DisplayValuePipe } from '../../../../shared/pipes/display-value.pipe';
 import { TelefonePipe } from '../../../../shared/pipes/telefone.pipe';
 import { initials } from '../../../../shared/utils/text';
+import { situacaoAssociado, tomSituacao } from '../../../../shared/utils/situacao-associado';
 import { tomDoStatus } from '../../../pessoas/detalhe/abas/aba-listas';
 import { FichaFinanceira, LancamentoFin, periodoPadrao, situacao, somar } from '../data/financeiro-api';
 import { FinanceiroService } from '../data/financeiro.service';
@@ -66,6 +67,8 @@ export class FinFicha {
   protected readonly termos = TERMOS;
   protected readonly initials = initials;
   protected readonly tom = tomDoStatus;
+  protected readonly situacaoDe = situacaoAssociado;
+  protected readonly tomSit = tomSituacao;
   protected readonly abas = ABAS;
 
   protected readonly idNumero = computed(() => {

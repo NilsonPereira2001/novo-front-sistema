@@ -43,15 +43,10 @@
       <div class="perfil__texto">
         <div class="perfil__tags">
           <span class="tag tag--primary">{{ d.tipoNome }}</span>
-          <span class="status" [attr.data-tone]="tom(d.status)">
-            <span class="status__dot"></span>{{ d.status | displayValue }}
+          @let sit = situacaoDe(d.status, d.restricao);
+          <span class="status" [attr.data-tone]="tomSit(sit)" [attr.title]="'Status ' + (d.status ?? '—') + (restricao() ? ' · restrição ' + d.restricao : ' · sem restrição')">
+            <span class="status__dot"></span>{{ sit }}
           </span>
-          @if (restricao()) {
-            <span class="tag tag--alerta">
-              <app-icon name="alert-circle" />
-              Restrição: {{ d.restricao }}
-            </span>
-          }
         </div>
         <h1 class="perfil__nome" id="nome-pessoa">{{ d.pessoais.nome }}</h1>
         @if (d.titular; as t) {

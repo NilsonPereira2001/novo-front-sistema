@@ -82,8 +82,7 @@
             <th scope="col">Vínculo</th>
             <th scope="col">Telefone principal</th>
             <th scope="col">Data de cadastro</th>
-            <th scope="col">Status</th>
-            <th scope="col">Restrição</th>
+            <th scope="col">Situação</th>
           </tr>
         </thead>
         <tbody>
@@ -106,8 +105,10 @@
                     —
                   }
                 </td>
-                <td>{{ p.status | displayValue }}</td>
-                <td>{{ p.restricao | displayValue }}</td>
+                <td>
+                  @let sit = situacaoDe(p.status, p.restricao);
+                  <span class="status" [attr.data-tone]="tomSit(sit)"><span class="status__dot"></span>{{ sit }}</span>
+                </td>
               </tr>
             }
           } @else {
@@ -118,8 +119,7 @@
                 <td><span class="skeleton" style="width: 5rem"></span></td>
                 <td><span class="skeleton" style="width: 7rem"></span></td>
                 <td><span class="skeleton" style="width: 5rem"></span></td>
-                <td><span class="skeleton" style="width: 4rem"></span></td>
-                <td><span class="skeleton" style="width: 4rem"></span></td>
+                <td><span class="skeleton" style="width: 6rem"></span></td>
               </tr>
             }
           }

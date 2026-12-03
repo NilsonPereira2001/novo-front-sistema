@@ -1,3 +1,4 @@
+import { restricaoEfetiva } from '../../../../shared/utils/situacao-associado';
 import { TERMOS } from '../../../../core/config/terminologia';
 import { IconName } from '../../../../shared/components/icon/icon';
 import { normalizeKey } from '../../../../shared/utils/text';
@@ -111,8 +112,7 @@ export function motivoIndisponivel(tipo: TipoDocumento, situacao: Situacao): str
 
 /** Restrição só é destacada quando o texto indica que existe uma. */
 export function temRestricao(restricao: string | null): boolean {
-  const key = normalizeKey(restricao);
-  return key !== '' && !['NAO', 'N', 'SEM', 'SEM_RESTRICAO', 'NENHUMA', 'FALSE', '0'].includes(key);
+  return restricaoEfetiva(restricao) !== null;
 }
 
 /** Perfil deduzido do nome do tipo vindo da lista (ex.: "FUNCIONARIO"). */

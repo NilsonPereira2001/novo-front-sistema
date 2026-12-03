@@ -34,6 +34,7 @@ import { PessoaDTO } from '../models/pessoa.dto';
 import { AbaArquivos } from './abas/aba-arquivos';
 import { AbaDados } from './abas/aba-dados';
 import { AbaConvenios } from './abas/aba-convenios';
+import { situacaoAssociado, tomSituacao } from '../../../shared/utils/situacao-associado';
 import { AbaDependentes, AbaIndicacoes, tomDoStatus } from './abas/aba-listas';
 import { DesligarDialog } from './components/desligar-dialog';
 import { PessoaDetalheFonte } from './data/pessoa-detalhe-fonte';
@@ -99,6 +100,9 @@ export class PessoaDetalhePage {
   protected readonly demonstracao = this.fonte.demonstracao;
   protected readonly initials = initials;
   protected readonly tom = tomDoStatus;
+  /** Situação = status + restrição (a restrição diz o motivo; sem restrição = ativo). */
+  protected readonly situacaoDe = situacaoAssociado;
+  protected readonly tomSit = tomSituacao;
 
   // --- Carga ----------------------------------------------------------------
   protected readonly idNumero = computed(() => {

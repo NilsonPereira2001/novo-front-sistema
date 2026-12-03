@@ -21,6 +21,7 @@ import { CpfPipe } from '../../../shared/pipes/cpf.pipe';
 import { DisplayValuePipe } from '../../../shared/pipes/display-value.pipe';
 import { TelefonePipe } from '../../../shared/pipes/telefone.pipe';
 import { initials } from '../../../shared/utils/text';
+import { situacaoAssociado, tomSituacao } from '../../../shared/utils/situacao-associado';
 import { PESSOAS_PAGE_SIZE_PADRAO, rotuloVinculo, toVinculo } from '../data/pessoas-api';
 import { PessoaService } from '../data/pessoas.service';
 import { MembrosFiltro, PessoaDTO, VinculoMembro } from '../models/pessoa.dto';
@@ -67,6 +68,9 @@ export class PessoasLista {
   /** `?vinculo=ASSOCIADO|DEPENDENTE`; qualquer outro valor = ambos. */
   protected readonly vinculo = computed(() => toVinculo(this.url.params().get('vinculo')));
   protected readonly rotuloVinculo = rotuloVinculo;
+  /** Situação = status + restrição (sem restrição = ativo). */
+  protected readonly situacaoDe = situacaoAssociado;
+  protected readonly tomSit = tomSituacao;
 
   protected readonly hasFilters = computed(
     () => this.url.termo() !== '' || this.vinculo() !== undefined,

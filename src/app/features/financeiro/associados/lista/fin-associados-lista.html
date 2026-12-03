@@ -48,11 +48,11 @@
           </button>
         }
       </div>
-      <label class="sr-only" for="fin-status">Status do {{ termos.membroMin }}</label>
+      <label class="sr-only" for="fin-status">Situação do {{ termos.membroMin }}</label>
       <select id="fin-status" class="field__input filtro-status" (change)="onStatus($event)">
-        <option value="" [selected]="status() === ''">Todos os status</option>
-        <option value="ATIVO" [selected]="status() === 'ATIVO'">Ativos</option>
-        <option value="INATIVO" [selected]="status() === 'INATIVO'">Inativos</option>
+        <option value="" [selected]="status() === ''">Todas as situações</option>
+        <option value="ATIVO" [selected]="status() === 'ATIVO'">Ativos (sem restrição)</option>
+        <option value="INATIVO" [selected]="status() === 'INATIVO'">Com restrição</option>
       </select>
     </div>
   </div>
@@ -95,7 +95,7 @@
                   </a>
                 </td>
                 <td class="cell-mono">{{ a.cpf | cpf }}</td>
-                <td><span class="status" [attr.data-tone]="tom(a.status)"><span class="status__dot"></span>{{ a.status | displayValue }}</span></td>
+                <td>@let sit = situacaoDe(a.status, a.restricao);<span class="status" [attr.data-tone]="tomSit(sit)"><span class="status__dot"></span>{{ sit }}</span></td>
                 <td>{{ a.formaPagamento | displayValue }}</td>
                 <td class="num">
                   @if (a.qtdDebitos > 0) {

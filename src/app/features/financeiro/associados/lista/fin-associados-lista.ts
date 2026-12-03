@@ -13,6 +13,7 @@ import { Page } from '../../../../shared/data/page.model';
 import { CpfPipe } from '../../../../shared/pipes/cpf.pipe';
 import { DisplayValuePipe } from '../../../../shared/pipes/display-value.pipe';
 import { initials } from '../../../../shared/utils/text';
+import { situacaoAssociado, tomSituacao } from '../../../../shared/utils/situacao-associado';
 import { tomDoStatus } from '../../../pessoas/detalhe/abas/aba-listas';
 import { FIN_PAGE_SIZE, FiltroLista, ResumoFinanceiro } from '../data/financeiro-api';
 import { FinanceiroService } from '../data/financeiro.service';
@@ -35,6 +36,8 @@ export class FinAssociadosLista {
   protected readonly termos = TERMOS;
   protected readonly initials = initials;
   protected readonly tom = tomDoStatus;
+  protected readonly situacaoDe = situacaoAssociado;
+  protected readonly tomSit = tomSituacao;
   protected readonly url = injectListUrlState({ defaultSize: FIN_PAGE_SIZE, sizeOptions: [FIN_PAGE_SIZE, 20, 50] });
   protected readonly skeleton = Array.from({ length: 6 }, (_, i) => i);
 
