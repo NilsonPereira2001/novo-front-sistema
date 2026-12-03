@@ -97,6 +97,7 @@
               <th scope="col" class="num prev">A receber</th>
               <th scope="col" class="num prev">Associados prev.</th>
               <th scope="col" class="num prev">A pagar</th>
+              <th scope="col" class="num prev">Folha prevista</th>
               <th scope="col" class="num">Saldo projetado</th>
             </tr>
           </thead>
@@ -112,6 +113,7 @@
                 <td class="num prev">{{ p.entradasPrevistas | currency: 'BRL' }}</td>
                 <td class="num prev">{{ p.associadosPrevistos | currency: 'BRL' }}</td>
                 <td class="num prev">{{ p.saidasPrevistas | currency: 'BRL' }}</td>
+                <td class="num prev">{{ p.folhaPrevista | currency: 'BRL' }}</td>
                 <td class="num forte" [class.negativo]="p.saldoProjetado < 0">{{ p.saldoProjetado | currency: 'BRL' }}</td>
               </tr>
             }
@@ -121,6 +123,8 @@
       <p class="nota">
         Contas atrasadas entram como previstas no período de hoje. A previsão dos associados usa os débitos do ciclo atual ainda não
         pagos (mês corrente) e, nos meses seguintes, a média recebida nos 3 últimos meses completos@if (d.agrupar === 'DIA') { — no agrupamento por dia ela não aparece}.
+        A folha de cada mês é prevista para o dia 5 do mês seguinte: pela folha aberta, ou pelos salários dos colaboradores ativos
+        enquanto ela não existe; depois de fechada, vira contas a pagar@if (!d.incluiFolha) { (com filtro de conta, a previsão da folha não aparece)}.
       </p>
     </section>
   </div>

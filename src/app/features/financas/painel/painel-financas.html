@@ -93,6 +93,10 @@
             <div><dt>Receitas atrasadas</dt><dd class="negativo">{{ d.aReceberAtrasado | currency: 'BRL' }}</dd></div>
           }
         </dl>
+        <a class="folha" routerLink="/financas/folha">
+          <span><strong>Folha de pagamento</strong><small>{{ d.colaboradores }} colaborador(es) ativo(s) · custo mensal previsto</small></span>
+          <span class="lista__valor">{{ d.folhaPrevista | currency: 'BRL' }}</span>
+        </a>
       </section>
     </div>
 

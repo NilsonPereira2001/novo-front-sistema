@@ -73,7 +73,7 @@ export class FluxoCaixaPage {
       entradas: p.entradas + p.associados + Math.max(0, p.transferencias),
       entradasPrevistas: p.entradasPrevistas + p.associadosPrevistos,
       saidas: p.saidas + Math.max(0, -p.transferencias),
-      saidasPrevistas: p.saidasPrevistas,
+      saidasPrevistas: p.saidasPrevistas + p.folhaPrevista,
       extra: `Saldo ${p.futuro ? 'projetado' : 'no fim'}: ${moedaBr(p.futuro ? p.saldoProjetado : p.saldoRealizado)}`,
     })),
   );

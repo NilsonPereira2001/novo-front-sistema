@@ -119,6 +119,8 @@
                 <td>
                   <span class="cell-strong">{{ m.descricao }}</span>
                   @if (m.parcela) { <span class="tag tag--outline">{{ m.parcela }}/{{ m.totalParcelas }}</span> }
+                  @if (m.origem === 'FOLHA') { <span class="tag tag--navy" title="Gerado pela folha de pagamento">folha</span> }
+                  @if (m.origem === 'EXTRATO') { <span class="tag tag--outline" title="Criado na conciliação do extrato">extrato</span> }
                   <span class="sub">
                     {{ rotuloTipo[m.tipo] }}@if (m.fornecedor) { · {{ m.fornecedor }} }@if (m.documento) { · doc. {{ m.documento }} }
                     @if (m.situacao === 'CANCELADO' && m.motivoCancelamento) { · motivo: {{ m.motivoCancelamento }} }
@@ -140,15 +142,18 @@
                   @if (m.situacao === 'ABERTO' || m.situacao === 'ATRASADO') {
                     <button type="button" class="btn btn--secondary btn--sm" (click)="abrirAcao(m, 'baixa')">{{ m.tipo === 'RECEITA' ? 'Receber' : 'Pagar' }}</button>
                   }
-                  @if (m.situacao !== 'CANCELADO' && m.tipo !== 'TRANSFERENCIA') {
+                  @if (m.situacao !== 'CANCELADO' && m.tipo !== 'TRANSFERENCIA' && m.origem !== 'FOLHA') {
                     <button type="button" class="icon-btn" (click)="editar(m)" [attr.aria-label]="'Editar ' + m.descricao"><app-icon name="pencil" /></button>
+                  }
+                  @if (m.origem === 'FOLHA' && m.idOrigem !== null && m.situacao !== 'CANCELADO') {
+                    <a class="icon-btn" [routerLink]="['/financas/folha', m.idOrigem]" [attr.aria-label]="'Abrir a folha de ' + m.descricao" title="Abrir a folha"><app-icon name="file-text" /></a>
                   }
                   @if (m.situacao === 'PAGO' && m.tipo !== 'TRANSFERENCIA') {
                     <button type="button" class="icon-btn" (click)="estornar(m)" [disabled]="estornando() === m.id" [attr.aria-label]="'Estornar a baixa de ' + m.descricao" title="Estornar baixa">
                       <app-icon name="history" />
                     </button>
                   }
-                  @if (m.situacao !== 'CANCELADO' && (m.situacao !== 'PAGO' || m.tipo === 'TRANSFERENCIA')) {
+                  @if (m.situacao !== 'CANCELADO' && m.origem !== 'FOLHA' && (m.situacao !== 'PAGO' || m.tipo === 'TRANSFERENCIA')) {
                     <button type="button" class="icon-btn icon-btn--danger" (click)="abrirAcao(m, 'cancelar')" [attr.aria-label]="'Cancelar ' + m.descricao" title="Cancelar">
                       <app-icon name="x" />
                     </button>
@@ -175,7 +180,10 @@
   }
 
   <footer class="rodape">
-    <a class="link-button" routerLink="/financas/cadastros">Contas, categorias e fornecedores</a>
+    <span class="links">
+      <a class="link-button" routerLink="/financas/cadastros">Contas, categorias e fornecedores</a>
+      <a class="link-button" routerLink="/financas/extratos">Importar extrato</a>
+    </span>
     <app-financas-exportar [caminho]="caminhoArquivo" [params]="paramsExportar()" nome="financas-lancamentos" [desabilitado]="(pagina()?.total ?? 0) === 0" />
   </footer>
 </section>

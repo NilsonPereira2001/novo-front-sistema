@@ -296,6 +296,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/financas/resultado/resultado-financas').then((m) => m.ResultadoFinancasPage),
       },
       {
+        path: 'financas/folha',
+        title: pageTitle('Folha de pagamento'),
+        loadComponent: () => import('./features/financas/folha/folhas-lista').then((m) => m.FolhasListaPage),
+      },
+      {
+        path: 'financas/folha/:id',
+        title: pageTitle('Folha de pagamento'),
+        loadComponent: () => import('./features/financas/folha/folha-detalhe').then((m) => m.FolhaDetalhePage),
+      },
+      {
+        path: 'financas/extratos',
+        title: pageTitle('Extratos bancários'),
+        loadComponent: () => import('./features/financas/extratos/extratos').then((m) => m.ExtratosPage),
+      },
+      {
         path: 'financas/cadastros',
         title: pageTitle('Cadastros financeiros'),
         loadComponent: () => import('./features/financas/cadastros/financas-cadastros').then((m) => m.FinancasCadastrosPage),

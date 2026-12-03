@@ -1,0 +1,235 @@
+<header class="page-header">
+  <div class="page-header__text">
+    <p class="page-eyebrow">Finanças da empresa</p>
+    <h1 class="page-title">Extratos bancários</h1>
+    <p class="page-subtitle">Importe o extrato do banco (OFX ou CSV) e confira cada linha com as contas a pagar e receber.</p>
+  </div>
+  <div class="page-header__actions">
+    <a class="btn btn--secondary" routerLink="/financas/lancamentos"><app-icon name="receipt" /> Contas a pagar e receber</a>
+  </div>
+</header>
+
+<section class="card importar" aria-labelledby="t-imp">
+  <h2 class="bloco__titulo" id="t-imp">Importar extrato</h2>
+  <div class="importar__campos">
+    <div class="field">
+      <label class="field__label" for="ex-conta">Conta do extrato</label>
+      <select id="ex-conta" class="field__select" (change)="contaImport.set(idDe($event))">
+        <option value="" [selected]="(contaImport() ?? filtro().conta) === null">Escolha…</option>
+        @for (c of contasAtivas(); track c.id) { <option [value]="c.id" [selected]="(contaImport() ?? filtro().conta) === c.id">{{ c.nome }}</option> }
+      </select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="ex-arq">Arquivo (OFX ou CSV, até 5 MB)</label>
+      <input #arq id="ex-arq" class="field__input arquivo" type="file" accept=".ofx,.qfx,.csv,.txt" (change)="escolherArquivo($event)" aria-describedby="ex-arq-ajuda" />
+    </div>
+    <button type="button" class="btn btn--primary" (click)="importar(arq)" [disabled]="importando()">
+      @if (importando()) { <span class="spinner" aria-hidden="true"></span> Importando… } @else { <app-icon name="upload" /> Importar }
+    </button>
+  </div>
+  <p class="nota" id="ex-arq-ajuda">
+    No internet banking, exporte o extrato em <strong>OFX</strong> (Money/Quicken) — é o formato mais confiável. CSV também serve, com colunas de
+    data, histórico e valor (ou crédito/débito). Linhas já importadas nesta conta não se repetem.
+  </p>
+  @if (erroImport()) { <app-alert tone="danger">{{ erroImport() }}</app-alert> }
+  @if (resultado(); as r) {
+    <app-alert [tone]="r.novas > 0 ? 'success' : 'info'" heading="Extrato importado">
+      {{ r.formato }} · {{ r.lidas }} linha(s) lidas@if (r.de && r.ate) { de {{ dia(r.de) | date: 'dd/MM/yyyy' }} a {{ dia(r.ate) | date: 'dd/MM/yyyy' }} }:
+      <strong>{{ r.novas }} nova(s)</strong>@if (r.duplicadas > 0) {, {{ r.duplicadas }} já importada(s) antes }.
+      @if (r.saldoArquivo !== null) {
+        <br />Saldo no banco em {{ dia(r.dataSaldoArquivo) | date: 'dd/MM/yyyy' }}: <strong>{{ r.saldoArquivo | currency: 'BRL' }}</strong>
+        @if (r.saldoSistema !== null) { · no sistema: <strong>{{ r.saldoSistema | currency: 'BRL' }}</strong> }
+      }
+      @for (a of r.avisos; track a) { <br />{{ a }} }
+    </app-alert>
+  }
+</section>
+
+@if (aviso(); as a) { <app-alert [tone]="a.tom">{{ a.texto }}</app-alert> }
+
+<section class="card table-card">
+  <div class="toolbar">
+    <div class="segmented" role="tablist" aria-label="Situação">
+      @for (s of situacoes; track s.key) {
+        <button type="button" role="tab" class="segmented__item" [class.is-active]="filtro().status === s.key" [attr.aria-selected]="filtro().status === s.key" (click)="trocarSituacao(s.key)">
+          {{ s.nome }}
+          @if (pagina(); as p) {
+            @if (s.key === 'PENDENTE') { <span class="contador">{{ p.pendentes }}</span> }
+            @if (s.key === 'CONCILIADO') { <span class="contador">{{ p.conciliados }}</span> }
+            @if (s.key === 'IGNORADO') { <span class="contador">{{ p.ignorados }}</span> }
+          }
+        </button>
+      }
+    </div>
+    <app-search-field label="Buscar no extrato" placeholder="Histórico ou documento" [value]="url.searchText()" (valueChange)="url.search($event)" (clear)="url.clearSearch()" />
+  </div>
+  <div class="filtros">
+    <div class="field">
+      <label class="field__label" for="ex-fconta">Conta</label>
+      <select id="ex-fconta" class="field__select" (change)="filtrar('conta', $event)">
+        <option value="" [selected]="filtro().conta === null">Todas</option>
+        @for (c of opcoes().contas; track c.id) { <option [value]="c.id" [selected]="filtro().conta === c.id">{{ c.nome }}</option> }
+      </select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="ex-de">De</label>
+      <input id="ex-de" class="field__input" type="date" [value]="filtro().de" (change)="filtrar('de', $event)" />
+    </div>
+    <div class="field">
+      <label class="field__label" for="ex-ate">Até</label>
+      <input id="ex-ate" class="field__input" type="date" [value]="filtro().ate" (change)="filtrar('ate', $event)" />
+    </div>
+    @if (filtro().lote) {
+      <div class="lote">
+        <span>Só a importação <strong>{{ filtro().lote }}</strong></span>
+        <button type="button" class="link-button" (click)="url.setFilters({ lote: null })">Ver todas</button>
+        <button type="button" class="btn btn--danger-outline btn--sm" (click)="excluirLote()" [disabled]="excluindoLote()">Excluir esta importação</button>
+      </div>
+    }
+  </div>
+  @if (pagina(); as p) {
+    @if (p.pendentes > 0) {
+      <p class="pendencias">
+        Pendentes: <strong class="cred">{{ p.creditosPendentes | currency: 'BRL' }}</strong> em créditos e
+        <strong class="deb">{{ p.debitosPendentes | currency: 'BRL' }}</strong> em débitos sem lançamento correspondente.
+      </p>
+    }
+  }
+
+  @if (erro(); as kind) {
+    <app-load-error [kind]="kind" (retry)="recarregar()" />
+  } @else if (pagina(); as p) {
+    @if (p.itens.length === 0) {
+      <div class="state">
+        <span class="state__icon"><app-icon name="check-circle" /></span>
+        <p class="state__title">{{ filtro().status === 'PENDENTE' ? 'Nada pendente para conciliar' : 'Nenhuma linha encontrada' }}</p>
+        <p class="state__text">Importe um extrato acima para começar.</p>
+      </div>
+    } @else {
+      <ul class="linhas" [class.is-stale]="carregando()" [attr.aria-busy]="carregando()">
+        @for (l of p.itens; track l.id) {
+          <li class="linha" [attr.data-status]="l.status">
+            <div class="linha__topo">
+              <span class="linha__data">{{ dia(l.data) | date: 'dd/MM/yy' }}</span>
+              <span class="linha__desc">
+                <strong>{{ l.descricao }}</strong>
+                <small>{{ l.conta }}@if (l.documento) { · doc. {{ l.documento }} }</small>
+              </span>
+              <span class="linha__valor" [class.cred]="l.valor > 0" [class.deb]="l.valor < 0">{{ l.valor | currency: 'BRL' }}</span>
+            </div>
+            @switch (l.status) {
+              @case ('PENDENTE') {
+                <div class="linha__acoes">
+                  @if (l.sugestoes.length > 0) {
+                    <span class="rotulo">Parece ser:</span>
+                    @for (s of l.sugestoes; track s.idMovimento) {
+                      <button type="button" class="sugestao" (click)="conciliar(l, s)" [disabled]="ocupado() !== null"
+                        [attr.aria-label]="'Conciliar com ' + s.descricao">
+                        <app-icon name="check-circle" />
+                        <span>
+                          {{ s.descricao }}
+                          <small>
+                            {{ s.valor | currency: 'BRL' }} ·
+                            @if (s.dataPagamento) { pago em {{ dia(s.dataPagamento) | date: 'dd/MM' }} } @else { vence {{ dia(s.dataVencimento) | date: 'dd/MM' }} · será baixado }
+                            @if (s.fornecedor) { · {{ s.fornecedor }} }
+                          </small>
+                        </span>
+                      </button>
+                    }
+                  } @else {
+                    <span class="rotulo">Nenhum lançamento com esse valor por perto.</span>
+                  }
+                  <span class="linha__botoes">
+                    <button type="button" class="btn btn--secondary btn--sm" (click)="abrirLancar(l)" [disabled]="ocupado() !== null">
+                      <app-icon name="plus" /> Lançar {{ l.valor > 0 ? 'receita' : 'despesa' }}
+                    </button>
+                    <button type="button" class="link-button" (click)="abrirIgnorar(l)" [disabled]="ocupado() !== null">Ignorar</button>
+                  </span>
+                </div>
+              }
+              @default {
+                <div class="linha__acoes">
+                  @if (l.status === 'CONCILIADO') {
+                    <span class="status" data-tone="success"><span class="status__dot"></span>{{ l.criouMovimento ? 'Lançado' : 'Conciliado' }}</span>
+                    <span class="rotulo">{{ l.movimento }}</span>
+                  } @else {
+                    <span class="status" data-tone="neutral"><span class="status__dot"></span>Ignorado</span>
+                    @if (l.observacao) { <span class="rotulo">{{ l.observacao }}</span> }
+                  }
+                  <span class="linha__botoes">
+                    <button type="button" class="link-button" (click)="desfazer(l)" [disabled]="ocupado() !== null">Desfazer</button>
+                  </span>
+                </div>
+              }
+            }
+          </li>
+        }
+      </ul>
+      <app-pagination
+        [page]="url.page()"
+        [size]="url.size()"
+        [total]="p.total"
+        [totalPages]="totalPaginas()"
+        [sizeOptions]="url.sizeOptions"
+        itemLabel="linhas"
+        (pageChange)="url.setPage($event)"
+        (sizeChange)="url.setSize($event)"
+      />
+    }
+  } @else {
+    <div class="lista-carregando" aria-busy="true">Carregando o extrato…</div>
+  }
+</section>
+
+<app-dialog [titulo]="'Lançar ' + ((lancarLinha()?.valor ?? 0) > 0 ? 'receita' : 'despesa')" [open]="lancarLinha() !== null" (closed)="lancarLinha.set(null)">
+  @if (lancarLinha(); as l) {
+    <div class="form">
+      <p class="resumo">
+        <strong>{{ l.descricao }}</strong><br />
+        {{ dia(l.data) | date: 'dd/MM/yyyy' }} · {{ l.conta }} · {{ l.valor | currency: 'BRL' }}
+      </p>
+      <p class="nota">O lançamento é criado já {{ l.valor > 0 ? 'recebido' : 'pago' }} nesta data e conta.</p>
+      <div class="field">
+        <label class="field__label" for="lx-cat">Categoria <span class="field__req" aria-hidden="true">*</span></label>
+        <select id="lx-cat" class="field__select" (change)="lCategoria.set(idDe($event))">
+          <option value="">Escolha…</option>
+          @for (c of categoriasLancar(); track c.id) { <option [value]="c.id">{{ c.idPai ? '   ' + c.nome : c.nome }}</option> }
+        </select>
+      </div>
+      <div class="field">
+        <label class="field__label" for="lx-desc">Descrição</label>
+        <input id="lx-desc" class="field__input" type="text" maxlength="200" [value]="lDescricao()" (input)="lDescricao.set(valor($event))" />
+      </div>
+      <div class="field">
+        <label class="field__label" for="lx-cc">Centro de custo</label>
+        <select id="lx-cc" class="field__select" (change)="lCentro.set(idDe($event))">
+          <option value="">Nenhum</option>
+          @for (d of opcoes().departamentos; track d.id) { <option [value]="d.id">{{ d.nome }}</option> }
+        </select>
+      </div>
+      @if (erroDialogo()) { <app-alert tone="danger">{{ erroDialogo() }}</app-alert> }
+    </div>
+  }
+  <div dialog-actions>
+    <button type="button" class="btn btn--secondary btn--sm" (click)="lancarLinha.set(null)" [disabled]="ocupado() !== null">Cancelar</button>
+    <button type="button" class="btn btn--primary btn--sm" (click)="confirmarLancar()" [disabled]="ocupado() !== null">Lançar</button>
+  </div>
+</app-dialog>
+
+<app-dialog titulo="Ignorar linha do extrato" [open]="ignorarLinha() !== null" (closed)="ignorarLinha.set(null)">
+  @if (ignorarLinha(); as l) {
+    <div class="form">
+      <p class="resumo"><strong>{{ l.descricao }}</strong><br />{{ dia(l.data) | date: 'dd/MM/yyyy' }} · {{ l.valor | currency: 'BRL' }}</p>
+      <p class="nota">Use para o que já está no sistema por outro caminho — por exemplo, repasses de mensalidades dos associados, que entram pelo Financeiro.</p>
+      <div class="field">
+        <label class="field__label" for="ig-motivo">Motivo (opcional)</label>
+        <input id="ig-motivo" class="field__input" type="text" maxlength="255" placeholder="Ex.: REPASSE DE MENSALIDADES" [value]="motivo()" (input)="motivo.set(valor($event))" />
+      </div>
+      @if (erroDialogo()) { <app-alert tone="danger">{{ erroDialogo() }}</app-alert> }
+    </div>
+  }
+  <div dialog-actions>
+    <button type="button" class="btn btn--secondary btn--sm" (click)="ignorarLinha.set(null)" [disabled]="ocupado() !== null">Voltar</button>
+    <button type="button" class="btn btn--primary btn--sm" (click)="confirmarIgnorar()" [disabled]="ocupado() !== null">Ignorar</button>
+  </div>
+</app-dialog>

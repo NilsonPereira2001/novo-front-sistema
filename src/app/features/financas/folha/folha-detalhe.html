@@ -1,0 +1,246 @@
+<a class="back-link" routerLink="/financas/folha"><app-icon name="arrow-left" /> Folhas de pagamento</a>
+
+@if (erroCarga(); as kind) {
+  <section class="card"><app-load-error [kind]="kind" (retry)="recarregar()" /></section>
+} @else if (folha(); as f) {
+  <header class="page-header">
+    <div class="page-header__text">
+      <p class="page-eyebrow">Folha de pagamento</p>
+      <h1 class="page-title">{{ competencia(f.resumo.ano, f.resumo.mes) }}</h1>
+      <p class="page-subtitle">
+        <span class="status" [attr.data-tone]="f.resumo.status === 'FECHADA' ? 'success' : 'warning'"><span class="status__dot"></span>{{ f.resumo.status === 'FECHADA' ? 'Fechada' : 'Aberta' }}</span>
+        @if (f.resumo.status === 'FECHADA') {
+          · pagamento em {{ dia(f.resumo.dataPagamento) | date: 'dd/MM/yyyy' }}@if (f.resumo.conta) { · {{ f.resumo.conta }} }
+          · {{ f.resumo.pagos }} de {{ f.resumo.colaboradores }} pagos
+        } @else {
+          · em edição: ajuste salários, gratificações e descontos e feche para gerar as contas a pagar
+        }
+      </p>
+    </div>
+    <div class="page-header__actions">
+      @if (aberta()) {
+        <button type="button" class="btn btn--danger-outline" (click)="confirmarExclusao.set(true)" [disabled]="ocupado()"><app-icon name="trash" /> Excluir</button>
+        <button type="button" class="btn btn--primary" (click)="abrirFechamento()" [disabled]="ocupado() || f.itens.length === 0"><app-icon name="check-circle" /> Fechar folha</button>
+      } @else {
+        <a class="btn btn--secondary" routerLink="/financas/lancamentos" [queryParams]="{ busca: buscaContas() }"><app-icon name="receipt" /> Contas a pagar</a>
+        <button type="button" class="btn btn--secondary" (click)="reabrir()" [disabled]="ocupado()"><app-icon name="history" /> Reabrir</button>
+      }
+    </div>
+  </header>
+
+  @if (aviso(); as a) { <app-alert [tone]="a.tom">{{ a.texto }}</app-alert> }
+
+  <section class="tiles tiles--5" aria-label="Totais">
+    <article class="tile card"><p class="tile__rotulo">Colaboradores</p><p class="tile__valor">{{ f.resumo.colaboradores }}</p></article>
+    <article class="tile card"><p class="tile__rotulo">Proventos</p><p class="tile__valor">{{ f.resumo.proventos | currency: 'BRL' }}</p><p class="tile__sub">salários + gratificações e demais</p></article>
+    <article class="tile card"><p class="tile__rotulo">Descontos</p><p class="tile__valor">{{ f.resumo.descontos | currency: 'BRL' }}</p></article>
+    <article class="tile card"><p class="tile__rotulo">Líquido a pagar</p><p class="tile__valor">{{ f.resumo.liquido | currency: 'BRL' }}</p></article>
+    <article class="tile card"><p class="tile__rotulo">Retido a recolher</p><p class="tile__valor">{{ f.resumo.aRecolher | currency: 'BRL' }}</p><p class="tile__sub">INSS, IRRF, pensão… (vence dia 20)</p></article>
+  </section>
+
+  <section class="card table-card" [attr.aria-busy]="ocupado()">
+    <div class="toolbar">
+      <h2 class="bloco__titulo">Colaboradores</h2>
+      <div class="toolbar__dir">
+        @if (aberta()) {
+          @if (fora(); as lista) {
+            <div class="inline">
+              <label class="sr-only" for="fd-novo">Colaborador a incluir</label>
+              <select id="fd-novo" class="field__select" (change)="novoColaborador.set(idDe($event))">
+                <option value="">{{ lista.length === 0 ? 'Todos os ativos já estão na folha' : 'Escolha…' }}</option>
+                @for (c of lista; track c.id) { <option [value]="c.id">{{ c.nome }}</option> }
+              </select>
+              <button type="button" class="btn btn--primary btn--sm" (click)="adicionar()" [disabled]="novoColaborador() === null || ocupado()">Incluir</button>
+              <button type="button" class="link-button" (click)="fora.set(null)">Cancelar</button>
+            </div>
+          } @else {
+            <button type="button" class="btn btn--secondary btn--sm" (click)="carregarFora()"><app-icon name="user-plus" /> Incluir colaborador</button>
+          }
+        }
+        <app-financas-exportar [caminho]="caminhoArquivo()" [params]="semParams" nome="folha" />
+      </div>
+    </div>
+
+    @if (f.itens.length === 0) {
+      <div class="state">
+        <span class="state__icon"><app-icon name="users" /></span>
+        <p class="state__title">Nenhum colaborador nesta folha</p>
+        <p class="state__text">Cadastre os colaboradores com salário em Colaboradores, ou inclua-os aqui.</p>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table class="data-table folha">
+          <caption class="sr-only">Colaboradores da folha</caption>
+          <thead>
+            <tr>
+              <th scope="col">Colaborador</th>
+              <th scope="col" class="num">Salário base</th>
+              <th scope="col" class="num">Proventos</th>
+              <th scope="col" class="num">Descontos</th>
+              <th scope="col" class="num">Líquido</th>
+              @if (!aberta()) { <th scope="col">Pagamento</th> }
+              <th scope="col"><span class="sr-only">Ações</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (i of f.itens; track i.id) {
+              <tr [class.aberto]="expandido() === i.id">
+                <td>
+                  <button type="button" class="abrir" (click)="alternar(i)" [attr.aria-expanded]="expandido() === i.id" [attr.aria-controls]="'det-' + i.id">
+                    <app-icon [name]="expandido() === i.id ? 'chevron-down' : 'chevron-right'" />
+                    <span><span class="cell-strong">{{ i.nome }}</span><span class="sub">{{ i.cargo ?? 'Sem cargo' }}@if (i.departamento) { · {{ i.departamento }} }</span></span>
+                  </button>
+                </td>
+                <td class="num">
+                  @if (aberta()) {
+                    <input class="field__input base" type="text" inputmode="decimal" [value]="campo(i.salarioBase)" [attr.aria-label]="'Salário base de ' + i.nome"
+                      (change)="salvarBase(i, $event)" (keydown.enter)="$any($event.target).blur()" [disabled]="ocupado()" />
+                  } @else {
+                    {{ i.salarioBase | currency: 'BRL' }}
+                  }
+                </td>
+                <td class="num">{{ (i.proventos - i.salarioBase) | currency: 'BRL' }}</td>
+                <td class="num">{{ i.descontos | currency: 'BRL' }}</td>
+                <td class="num forte" [class.negativo]="i.liquido < 0">{{ i.liquido | currency: 'BRL' }}</td>
+                @if (!aberta()) {
+                  <td>
+                    @if (i.situacaoPagamento) {
+                      <span class="status" [attr.data-tone]="tom(i.situacaoPagamento)"><span class="status__dot"></span>{{ rotuloPagamento(i.situacaoPagamento) }}</span>
+                    } @else { — }
+                  </td>
+                }
+                <td class="acoes">
+                  @if (aberta()) {
+                    <button type="button" class="icon-btn icon-btn--danger" (click)="removerItem(i)" [disabled]="ocupado()" [attr.aria-label]="'Tirar ' + i.nome + ' desta folha'" title="Tirar desta folha"><app-icon name="x" /></button>
+                  }
+                </td>
+              </tr>
+              @if (expandido() === i.id) {
+                <tr class="detalhe" [id]="'det-' + i.id">
+                  <td [attr.colspan]="aberta() ? 6 : 7">
+                    @if (i.lancamentos.length === 0) {
+                      <p class="nota">Só o salário base. {{ aberta() ? 'Lance gratificações, horas extras ou descontos abaixo.' : '' }}</p>
+                    } @else {
+                      <ul class="lancs">
+                        @for (l of i.lancamentos; track l.id) {
+                          <li>
+                            <span class="lancs__sinal" [class.desc]="l.tipo === 'DESCONTO'">{{ l.tipo === 'DESCONTO' ? '−' : '+' }}</span>
+                            <span class="lancs__nome">{{ l.rubrica }}@if (l.descricao) { <small>{{ l.descricao }}</small> }@if (l.recolher) { <small>a recolher</small> }</span>
+                            <span class="lancs__valor">{{ l.valor | currency: 'BRL' }}</span>
+                            @if (aberta()) {
+                              <button type="button" class="icon-btn" (click)="removerLancamento(l.id)" [disabled]="ocupado()" [attr.aria-label]="'Remover ' + l.rubrica"><app-icon name="trash" /></button>
+                            }
+                          </li>
+                        }
+                      </ul>
+                    }
+                    @if (aberta()) {
+                      <form class="novo-lanc" (submit)="$event.preventDefault(); lancar(i)">
+                        <select class="field__select" aria-label="Rubrica" (change)="lRubrica.set(idDe($event))">
+                          <option value="" [selected]="lRubrica() === null">Rubrica…</option>
+                          <optgroup label="Proventos">
+                            @for (r of rubricas(); track r.id) { @if (r.tipo === 'PROVENTO') { <option [value]="r.id" [selected]="lRubrica() === r.id">{{ r.nome }}</option> } }
+                          </optgroup>
+                          <optgroup label="Descontos">
+                            @for (r of rubricas(); track r.id) { @if (r.tipo === 'DESCONTO') { <option [value]="r.id" [selected]="lRubrica() === r.id">{{ r.nome }}</option> } }
+                          </optgroup>
+                        </select>
+                        <input class="field__input" type="text" maxlength="200" placeholder="Detalhe (opcional)" aria-label="Detalhe" [value]="lDescricao()" (input)="lDescricao.set(valor($event))" />
+                        <input class="field__input valor" type="text" inputmode="decimal" placeholder="0,00" aria-label="Valor (R$)" [value]="lValor()" (input)="lValor.set(valor($event))" />
+                        <button type="submit" class="btn btn--primary btn--sm" [disabled]="ocupado()"><app-icon name="plus" /> Lançar</button>
+                      </form>
+                    }
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td class="num">{{ somaBase() | currency: 'BRL' }}</td>
+              <td class="num">{{ (f.resumo.proventos - somaBase()) | currency: 'BRL' }}</td>
+              <td class="num">{{ f.resumo.descontos | currency: 'BRL' }}</td>
+              <td class="num forte">{{ f.resumo.liquido | currency: 'BRL' }}</td>
+              @if (!aberta()) { <td></td> }
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    }
+  </section>
+
+  @if (f.porRubrica.length > 0) {
+    <section class="card bloco" aria-labelledby="t-rub">
+      <h2 class="bloco__titulo" id="t-rub">Totais por rubrica</h2>
+      <ul class="lancs">
+        @for (r of f.porRubrica; track r.nome) {
+          <li>
+            <span class="lancs__sinal" [class.desc]="r.tipo === 'DESCONTO'">{{ r.tipo === 'DESCONTO' ? '−' : '+' }}</span>
+            <span class="lancs__nome">{{ r.nome }}</span>
+            <span class="lancs__valor">{{ r.valor | currency: 'BRL' }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <app-dialog titulo="Fechar a folha" [open]="fechamentoAberto()" (closed)="fechamentoAberto.set(false)">
+    <div class="form">
+      <p class="resumo-fech">
+        Serão geradas <strong>{{ qtdContasGeradas() }}</strong> conta(s) a pagar: o líquido de cada colaborador
+        ({{ f.resumo.liquido | currency: 'BRL' }}), com o departamento como centro de custo@if (f.resumo.aRecolher > 0) {, e os valores retidos a
+        recolher ({{ f.resumo.aRecolher | currency: 'BRL' }}, vencimento dia 20 do mês seguinte)}.
+      </p>
+      <div class="grade-2c">
+        <div class="field">
+          <label class="field__label" for="fc-data">Pagar os salários em <span class="field__req" aria-hidden="true">*</span></label>
+          <input id="fc-data" class="field__input" type="date" [value]="fData()" (input)="fData.set(valor($event))" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="fc-conta">Conta</label>
+          <select id="fc-conta" class="field__select" (change)="fConta.set(idDe($event))">
+            <option value="" [selected]="fConta() === null">A definir</option>
+            @for (c of contas(); track c.id) { <option [value]="c.id" [selected]="fConta() === c.id">{{ c.nome }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="fc-sal">Categoria dos salários</label>
+          <select id="fc-sal" class="field__select" (change)="fCatSal.set(idDe($event))">
+            <option value="">PESSOAL › SALÁRIOS (padrão)</option>
+            @for (c of categoriasDespesa(); track c.id) { <option [value]="c.id">{{ c.pai ? c.pai + ' › ' + c.nome : c.nome }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="fc-enc">Categoria dos recolhimentos</label>
+          <select id="fc-enc" class="field__select" (change)="fCatEnc.set(idDe($event))">
+            <option value="">PESSOAL › ENCARGOS (padrão)</option>
+            @for (c of categoriasDespesa(); track c.id) { <option [value]="c.id">{{ c.pai ? c.pai + ' › ' + c.nome : c.nome }}</option> }
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field__label" for="fc-obs">Observação</label>
+        <textarea id="fc-obs" class="field__input area" rows="2" maxlength="1000" [value]="fObs()" (input)="fObs.set(valor($event))"></textarea>
+      </div>
+      @if (erroFechamento()) { <app-alert tone="danger">{{ erroFechamento() }}</app-alert> }
+    </div>
+    <div dialog-actions>
+      <button type="button" class="btn btn--secondary btn--sm" (click)="fechamentoAberto.set(false)" [disabled]="ocupado()">Cancelar</button>
+      <button type="button" class="btn btn--primary btn--sm" (click)="fechar()" [disabled]="ocupado()">
+        @if (ocupado()) { <span class="spinner" aria-hidden="true"></span> Fechando… } @else { Fechar e gerar contas a pagar }
+      </button>
+    </div>
+  </app-dialog>
+
+  <app-dialog titulo="Excluir a folha" [open]="confirmarExclusao()" (closed)="confirmarExclusao.set(false)">
+    <p>A folha de <strong>{{ competencia(f.resumo.ano, f.resumo.mes) }}</strong> e todos os lançamentos dela serão apagados. Os cadastros dos colaboradores não mudam.</p>
+    <div dialog-actions>
+      <button type="button" class="btn btn--secondary btn--sm" (click)="confirmarExclusao.set(false)" [disabled]="ocupado()">Voltar</button>
+      <button type="button" class="btn btn--danger btn--sm" (click)="excluir()" [disabled]="ocupado()">Excluir folha</button>
+    </div>
+  </app-dialog>
+} @else {
+  <section class="card"><div class="lista-carregando" aria-busy="true">Carregando a folha…</div></section>
+}

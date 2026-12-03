@@ -1,0 +1,155 @@
+<header class="page-header">
+  <div class="page-header__text">
+    <p class="page-eyebrow">Finanças da empresa</p>
+    <h1 class="page-title">Folha de pagamento</h1>
+    <p class="page-subtitle">
+      Salários dos colaboradores com gratificações, horas extras e descontos. Ao fechar, cada líquido vira uma conta a pagar.
+    </p>
+  </div>
+  <div class="page-header__actions">
+    <button type="button" class="btn btn--secondary" (click)="rubricasAbertas.set(true); editarRubrica(null)"><app-icon name="sliders" /> Rubricas</button>
+    <button type="button" class="btn btn--primary" (click)="abrirNova()"><app-icon name="plus" /> Nova folha</button>
+  </div>
+</header>
+
+@if (previsto(); as p) {
+  <section class="tiles" aria-label="Previsão">
+    <article class="tile card">
+      <p class="tile__rotulo">Colaboradores ativos</p>
+      <p class="tile__valor">{{ p.colaboradores }}</p>
+      <p class="tile__sub">sem terceirizados</p>
+    </article>
+    <article class="tile card">
+      <p class="tile__rotulo">Salários do cadastro</p>
+      <p class="tile__valor">{{ p.salarios | currency: 'BRL' }}</p>
+      <p class="tile__sub">base da projeção do fluxo de caixa</p>
+    </article>
+    <a class="tile card tile--link" routerLink="/colaboradores">
+      <p class="tile__rotulo">Salário de cada colaborador</p>
+      <p class="tile__valor tile__valor--texto">Colaboradores <app-icon name="arrow-right" /></p>
+      <p class="tile__sub">o salário base vem do cadastro</p>
+    </a>
+  </section>
+}
+
+<section class="card table-card">
+  @let e = estado();
+  @if (e.status === 'error') {
+    <app-load-error [kind]="e.kind" (retry)="recarregar()" />
+  } @else if (e.status === 'loading') {
+    <div class="lista-carregando" aria-busy="true">Carregando folhas…</div>
+  } @else if (e.data.length === 0) {
+    <div class="state">
+      <span class="state__icon"><app-icon name="file-text" /></span>
+      <p class="state__title">Nenhuma folha ainda</p>
+      <p class="state__text">Abra a folha do mês: os colaboradores ativos entram com o salário do cadastro.</p>
+      <button type="button" class="btn btn--primary" (click)="abrirNova()">Abrir a primeira folha</button>
+    </div>
+  } @else {
+    <div class="table-scroll">
+      <table class="data-table">
+        <caption class="sr-only">Folhas de pagamento</caption>
+        <thead>
+          <tr>
+            <th scope="col">Competência</th>
+            <th scope="col">Situação</th>
+            <th scope="col" class="num">Colaboradores</th>
+            <th scope="col" class="num">Proventos</th>
+            <th scope="col" class="num">Descontos</th>
+            <th scope="col" class="num">Líquido</th>
+            <th scope="col">Pagamento</th>
+            <th scope="col"><span class="sr-only">Abrir</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of e.data; track f.id) {
+            <tr>
+              <td><a class="cell-strong" [routerLink]="['/financas/folha', f.id]">{{ competencia(f.ano, f.mes) }}</a></td>
+              <td>
+                <span class="status" [attr.data-tone]="f.status === 'FECHADA' ? 'success' : 'warning'"><span class="status__dot"></span>{{ f.status === 'FECHADA' ? 'Fechada' : 'Aberta' }}</span>
+              </td>
+              <td class="num">{{ f.colaboradores }}</td>
+              <td class="num">{{ f.proventos | currency: 'BRL' }}</td>
+              <td class="num">{{ f.descontos | currency: 'BRL' }}</td>
+              <td class="num forte">{{ f.liquido | currency: 'BRL' }}</td>
+              <td>
+                {{ (dia(f.dataPagamento) | date: 'dd/MM/yyyy') ?? '—' }}
+                @if (f.status === 'FECHADA') { <span class="sub">{{ f.pagos }} de {{ f.colaboradores }} pagos</span> }
+              </td>
+              <td class="acoes"><a class="btn btn--secondary btn--sm" [routerLink]="['/financas/folha', f.id]">Abrir</a></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+<app-dialog titulo="Nova folha de pagamento" [open]="novaAberta()" (closed)="novaAberta.set(false)">
+  <div class="form">
+    <div class="grade-2c">
+      <div class="field">
+        <label class="field__label" for="nf-mes">Mês</label>
+        <select id="nf-mes" class="field__select" (change)="mes.set(+valor($event))">
+          @for (m of meses; track m.n) { <option [value]="m.n" [selected]="mes() === m.n">{{ m.nome }}</option> }
+        </select>
+      </div>
+      <div class="field">
+        <label class="field__label" for="nf-ano">Ano</label>
+        <select id="nf-ano" class="field__select" (change)="ano.set(+valor($event))">
+          @for (a of anos; track a) { <option [value]="a" [selected]="ano() === a">{{ a }}</option> }
+        </select>
+      </div>
+    </div>
+    <p class="nota">Entram os colaboradores ativos (sem terceirizados) com o salário do cadastro. Você ajusta depois.</p>
+    <label class="check"><input type="checkbox" [checked]="copiar()" (change)="copiar.set(!copiar())" /> Repetir as gratificações e descontos da folha do mês anterior</label>
+    @if (erroNova()) { <app-alert tone="danger">{{ erroNova() }}</app-alert> }
+  </div>
+  <div dialog-actions>
+    <button type="button" class="btn btn--secondary btn--sm" (click)="novaAberta.set(false)" [disabled]="criando()">Cancelar</button>
+    <button type="button" class="btn btn--primary btn--sm" (click)="criar()" [disabled]="criando()">
+      @if (criando()) { <span class="spinner" aria-hidden="true"></span> Abrindo… } @else { Abrir {{ competencia(ano(), mes()) }} }
+    </button>
+  </div>
+</app-dialog>
+
+<app-dialog titulo="Rubricas da folha" [open]="rubricasAbertas()" (closed)="rubricasAbertas.set(false)" size="wide">
+  <div class="rubricas">
+    @let er = rubricas();
+    @if (er.status === 'error') {
+      <app-load-error [kind]="er.kind" (retry)="editarRubrica(null)" />
+    } @else if (er.status === 'ready') {
+      <ul class="rub-lista">
+        @for (r of er.data; track r.id) {
+          <li [class.inativa]="!r.ativa">
+            <span class="tag" [class.tag--primary]="r.tipo === 'PROVENTO'" [class.tag--outline]="r.tipo === 'DESCONTO'">{{ r.tipo === 'PROVENTO' ? 'Provento' : 'Desconto' }}</span>
+            <span class="rub-nome">{{ r.nome }}@if (r.recolher) { <small>· a recolher</small> }@if (!r.ativa) { <small>· inativa</small> }</span>
+            <button type="button" class="icon-btn" (click)="editarRubrica(r)" [attr.aria-label]="'Editar ' + r.nome"><app-icon name="pencil" /></button>
+          </li>
+        }
+      </ul>
+    }
+    <form class="rub-form" (submit)="$event.preventDefault(); salvarRubrica()">
+      <p class="field__label">{{ editandoRubrica() ? 'Editar ' + editandoRubrica()!.nome : 'Nova rubrica' }}</p>
+      <div class="rub-campos">
+        <input class="field__input" type="text" maxlength="80" aria-label="Nome da rubrica" placeholder="Ex.: GRATIFICAÇÃO DE CAIXA" [value]="rNome()" (input)="rNome.set(valor($event))" />
+        <select class="field__select" aria-label="Tipo" (change)="rTipo.set($any(valor($event)))">
+          <option value="PROVENTO" [selected]="rTipo() === 'PROVENTO'">Provento</option>
+          <option value="DESCONTO" [selected]="rTipo() === 'DESCONTO'">Desconto</option>
+        </select>
+      </div>
+      @if (rTipo() === 'DESCONTO') {
+        <label class="check"><input type="checkbox" [checked]="rRecolher()" (change)="rRecolher.set(!rRecolher())" /> Valor retido a recolher (INSS, IRRF, pensão…): vira conta a pagar no fechamento</label>
+      }
+      <label class="check"><input type="checkbox" [checked]="rAtiva()" (change)="rAtiva.set(!rAtiva())" /> Ativa</label>
+      @if (erroRubrica()) { <app-alert tone="danger">{{ erroRubrica() }}</app-alert> }
+      <div class="rub-acoes">
+        @if (editandoRubrica()) { <button type="button" class="btn btn--secondary btn--sm" (click)="editarRubrica(null)">Nova em vez disso</button> }
+        <button type="submit" class="btn btn--primary btn--sm" [disabled]="salvandoRubrica()">{{ salvandoRubrica() ? 'Salvando…' : 'Salvar rubrica' }}</button>
+      </div>
+    </form>
+  </div>
+  <div dialog-actions>
+    <button type="button" class="btn btn--secondary btn--sm" (click)="rubricasAbertas.set(false)">Fechar</button>
+  </div>
+</app-dialog>

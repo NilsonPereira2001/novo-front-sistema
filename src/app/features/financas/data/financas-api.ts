@@ -137,6 +137,9 @@ export interface Movimento {
   readonly criadoPor: string | null;
   readonly criadoEm: string | null;
   readonly baixadoPor: string | null;
+  /** FOLHA = gerado pela folha de pagamento (só muda reabrindo a folha); EXTRATO = criado na conciliação. */
+  readonly origem: string | null;
+  readonly idOrigem: number | null;
 }
 
 export interface Resumo {
@@ -184,6 +187,9 @@ export interface PainelFinancas {
   readonly atrasados: readonly Movimento[];
   readonly despesasPorCategoria: readonly ValorNomeado[];
   readonly evolucao: readonly MesValores[];
+  /** Colaboradores ativos (sem terceirizados) e a soma dos salários: custo mensal previsto da folha. */
+  readonly colaboradores: number;
+  readonly folhaPrevista: number;
 }
 
 export interface Periodo {
@@ -198,6 +204,8 @@ export interface Periodo {
   readonly entradasPrevistas: number;
   readonly associadosPrevistos: number;
   readonly saidasPrevistas: number;
+  /** Salários previstos (folha da competência anterior ainda não fechada; paga dia 5). */
+  readonly folhaPrevista: number;
   readonly saldoRealizado: number;
   readonly saldoProjetado: number;
 }
@@ -212,6 +220,8 @@ export interface Fluxo {
   readonly saldoFinalProjetado: number;
   readonly mediaAssociados: number;
   readonly incluiAssociados: boolean;
+  /** A previsão da folha só entra sem filtro de conta. */
+  readonly incluiFolha: boolean;
 }
 
 export interface LinhaResultado {
@@ -367,6 +377,8 @@ export function toMovimento(body: unknown): Movimento {
     criadoPor: txt(r, 'criadoPor'),
     criadoEm: txt(r, 'criadoEm'),
     baixadoPor: txt(r, 'baixadoPor'),
+    origem: txt(r, 'origem'),
+    idOrigem: numOuNulo(r, 'idOrigem'),
   };
 }
 
@@ -414,6 +426,8 @@ export function toPainelFinancas(body: unknown): PainelFinancas {
     evolucao: arr('evolucao')
       .filter(isRecord)
       .map((m) => ({ ano: num(m, 'ano'), mes: num(m, 'mes'), entradas: num(m, 'entradas'), saidas: num(m, 'saidas') })),
+    colaboradores: num(r, 'colaboradores'),
+    folhaPrevista: num(r, 'folhaPrevista'),
   };
 }
 
@@ -438,6 +452,7 @@ export function toFluxo(body: unknown): Fluxo {
         entradasPrevistas: num(p, 'entradasPrevistas'),
         associadosPrevistos: num(p, 'associadosPrevistos'),
         saidasPrevistas: num(p, 'saidasPrevistas'),
+        folhaPrevista: num(p, 'folhaPrevista'),
         saldoRealizado: num(p, 'saldoRealizado'),
         saldoProjetado: num(p, 'saldoProjetado'),
       })),
@@ -445,6 +460,7 @@ export function toFluxo(body: unknown): Fluxo {
     saldoFinalProjetado: num(r, 'saldoFinalProjetado'),
     mediaAssociados: num(r, 'mediaAssociados'),
     incluiAssociados: bool(r, 'incluiAssociados'),
+    incluiFolha: bool(r, 'incluiFolha'),
   };
 }
 

@@ -165,6 +165,20 @@ export const NAVIGATION: readonly NavGroup[] = [
         available: true,
       },
       {
+        label: 'Folha de pagamento',
+        path: 'financas/folha',
+        icon: 'users',
+        description: 'Salários, gratificações e descontos dos colaboradores',
+        available: true,
+      },
+      {
+        label: 'Extratos bancários',
+        path: 'financas/extratos',
+        icon: 'upload',
+        description: 'Importar OFX/CSV e conciliar com as contas',
+        available: true,
+      },
+      {
         label: 'Cadastros financeiros',
         path: 'financas/cadastros',
         icon: 'sliders',

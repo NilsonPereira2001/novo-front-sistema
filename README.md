@@ -210,6 +210,22 @@ ser atribuídas aos usuários em Usuários e permissões.
   "recebe as mensalidades"), plano de contas com subcategorias (um plano padrão é criado se a
   tabela estiver vazia) e fornecedores. Centro de custo = departamentos já cadastrados.
 
+- **Folha de pagamento** (`/financas/folha`, permissão `FINANCAS_FOLHA`): a competência abre com os
+  colaboradores ativos (sem terceirizados) e o **salário do cadastro de Colaboradores**; lançam-se à mão
+  proventos (gratificação, hora extra, comissão…) e descontos (adiantamento, faltas, INSS…) por rubrica,
+  com opção de repetir os do mês anterior. Não há cálculo automático de INSS/IRRF/FGTS. **Fechar** gera
+  uma conta a pagar por colaborador (líquido; centro de custo = departamento) e uma por rubrica "a
+  recolher" (vence dia 20 do mês seguinte); **reabrir** cancela essas contas se nenhuma foi paga. Essas
+  contas não se editam pela tela de lançamentos (só baixa/estorno).
+- **Projeção da folha:** o fluxo de caixa prevê a folha de cada mês no dia 5 do mês seguinte — pelo
+  líquido da folha aberta ou, sem folha, pela soma dos salários dos ativos. Só aparece sem filtro de conta.
+- **Extratos bancários** (`/financas/extratos`): importa OFX (recomendado) ou CSV (colunas detectadas pelo
+  cabeçalho; formatos brasileiros) para uma conta, sem repetir linhas já importadas; compara o saldo do
+  OFX com o do sistema. Cada linha pendente mostra lançamentos de mesmo valor e data próxima para
+  **conciliar** (baixa o lançamento se estava em aberto), ou pode virar um **lançamento novo** já pago,
+  ser **ignorada** (ex.: repasse das mensalidades, que já entram pelo Financeiro) ou **desfeita**. As
+  linhas do extrato não mexem no saldo.
+
 **Integração com os associados:** as receitas dos associados não são lançadas à mão. Os débitos
 pagos no Financeiro (`status PAGO`, data = pagamento do débito ou do registro de pagamento) entram
 sozinhos, só leitura, no saldo e no fluxo da conta marcada "recebe as mensalidades". Sem conta
