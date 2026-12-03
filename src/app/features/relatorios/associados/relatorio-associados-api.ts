@@ -5,7 +5,10 @@
  *   GET relatorios/associados?{filtros}&pagina=&tamanho=     → linhas + total + contagens
  *   GET relatorios/associados/exportar?{filtros}&formato=csv|xls&colunas=…   → arquivo
  *
- * Permissão RELATORIO_ASSOCIADOS. Listas repetem o parâmetro (status=ATIVO&status=DESLIGADO).
+ *   GET relatorios/associados/pdf?{filtros}&colunas=…            → PDF (JasperReports)
+ *
+ * Permissão RELATORIO_ASSOCIADOS. Cada arquivo gerado recebe um ID único (REL-…), devolvido no
+ * cabeçalho X-Id-Relatorio e registrado no log de relatórios. Listas repetem o parâmetro (status=ATIVO&status=DESLIGADO).
  * Os filtros também ficam na URL da tela (mesmos nomes), para recarregar e compartilhar o relatório.
  */
 
@@ -21,7 +24,12 @@ export const RELATORIO_ASSOCIADOS_API = {
   opcoes: '/relatorios/associados/opcoes',
   consultar: '/relatorios/associados',
   exportar: '/relatorios/associados/exportar',
+  /** PDF gerado pelo JasperReports (logo, ID do relatório, quem gerou, data e hora). */
+  pdf: '/relatorios/associados/pdf',
 } as const;
+
+/** Limites de linhas por formato (os mesmos do back). */
+export const LIMITES_EXPORTACAO = { csv: 50_000, xls: 65_000, pdf: 20_000 } as const;
 
 // --- Filtros ---------------------------------------------------------------------------
 
@@ -435,49 +443,4 @@ export function nomeDoArquivo(cd: string | null): string | null {
   } catch {
     return m[1];
   }
-}
-
-// --- Impressão -------------------------------------------------------------------------
-
-export function escaparHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
-
-/** Página HTML completa para imprimir/salvar em PDF (aberta em outra janela). */
-export function htmlImpressao(opts: {
-  titulo: string;
-  empresa: string | null;
-  filtros: readonly string[];
-  colunas: readonly ColunaRelatorio[];
-  linhas: readonly LinhaRelatorio[];
-  total: number;
-  geradoEm: Date;
-}): string {
-  const e = escaparHtml;
-  const quando = opts.geradoEm.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-  const cab = opts.colunas.map((c) => `<th${c.numero ? ' class="n"' : ''}>${e(c.titulo)}</th>`).join('');
-  const corpo = opts.linhas
-    .map((l) => `<tr>${opts.colunas.map((c) => `<td${c.numero ? ' class="n"' : ''}>${e(c.valor(l))}</td>`).join('')}</tr>`)
-    .join('');
-  const parcial = opts.linhas.length < opts.total ? ` (impressos ${opts.linhas.length.toLocaleString('pt-BR')})` : '';
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${e(opts.titulo)}</title>
-<style>
-@page { size: A4 ${opts.colunas.length > 6 ? 'landscape' : 'portrait'}; margin: 12mm; }
-* { box-sizing: border-box; }
-body { font: 10px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; color: #111; margin: 0; }
-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 8px; }
-h1 { font-size: 15px; margin: 0; } .emp { font-size: 11px; font-weight: 600; } .meta { text-align: right; color: #444; }
-.filtros { margin: 0 0 8px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; color: #333; }
-table { width: 100%; border-collapse: collapse; } thead { display: table-header-group; }
-th { text-align: left; font-weight: 700; border-bottom: 1px solid #111; padding: 3px 4px; }
-td { border-bottom: 1px solid #ddd; padding: 3px 4px; vertical-align: top; } tr { page-break-inside: avoid; }
-.n { text-align: right; font-variant-numeric: tabular-nums; }
-footer { margin-top: 8px; color: #444; }
-</style></head><body>
-<header><div>${opts.empresa ? `<div class="emp">${e(opts.empresa)}</div>` : ''}<h1>${e(opts.titulo)}</h1></div>
-<div class="meta">Gerado em ${e(quando)}<br>${opts.total.toLocaleString('pt-BR')} registro(s)${e(parcial)}</div></header>
-${opts.filtros.length ? `<ul class="filtros">${opts.filtros.map((f) => `<li>${e(f)}</li>`).join('')}</ul>` : '<p class="filtros">Sem filtros: todos os registros.</p>'}
-<table><thead><tr>${cab}</tr></thead><tbody>${corpo}</tbody></table>
-<footer>Total: ${opts.total.toLocaleString('pt-BR')}</footer>
-</body></html>`;
 }

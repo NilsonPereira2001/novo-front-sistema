@@ -13,15 +13,19 @@
       @if (exportando() === 'csv') { <span class="spinner" aria-hidden="true"></span> } @else { <app-icon name="file-text" /> }
       CSV
     </button>
-    <button type="button" class="btn btn--secondary" (click)="imprimir()" [disabled]="!!exportando() || !resultado()?.total">
+    <button type="button" class="btn btn--primary" (click)="pdf()" [disabled]="!!exportando() || !resultado()?.total">
       @if (exportando() === 'pdf') { <span class="spinner" aria-hidden="true"></span> } @else { <app-icon name="printer" /> }
-      Imprimir / PDF
+      PDF
     </button>
   </div>
 </header>
 
 @if (erroExportar(); as msg) {
   <app-alert tone="danger">{{ msg }}</app-alert>
+} @else if (ultimoGerado(); as g) {
+  <app-alert tone="success">
+    {{ g.formato }} gerado. ID do relatório: <strong class="cell-mono">{{ g.id }}</strong> (registrado no log de relatórios).
+  </app-alert>
 }
 
 <div class="layout" [class.is-fechado]="!filtrosAbertos()">
@@ -252,8 +256,8 @@
             (pageChange)="setPagina($event)"
             (sizeChange)="setTamanho($event)"
           />
-          @if (r.total > maxImpressao) {
-            <p class="nota">A impressão traz os {{ maxImpressao | number }} primeiros; para todos, exporte em Excel ou CSV.</p>
+          @if (r.total > limites.pdf) {
+            <p class="nota">O PDF aceita até {{ limites.pdf | number }} registros; para mais, refine os filtros ou exporte em Excel ou CSV.</p>
           }
         }
       </section>

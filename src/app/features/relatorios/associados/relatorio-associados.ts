@@ -4,9 +4,8 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom, map } from 'rxjs';
+import { map } from 'rxjs';
 
-import { BRANDING } from '../../../core/config/branding';
 import { TERMOS } from '../../../core/config/terminologia';
 import { apiUrl } from '../../../core/http/api-url';
 import { Alert } from '../../../shared/components/alert/alert';
@@ -25,6 +24,7 @@ import {
   ComSem,
   FILTRO_VAZIO,
   FiltroRelatorio,
+  LIMITES_EXPORTACAO,
   LISTAS_DE_ID,
   LinhaRelatorio,
   MESES,
@@ -37,7 +37,6 @@ import {
   errosDoFiltro,
   filhasDe,
   filtroDaUrl,
-  htmlImpressao,
   nomeDoArquivo,
   paramsDaApi,
   queryDoFiltro,
@@ -47,7 +46,6 @@ import {
 
 const CHAVE_COLUNAS = 'relatorio-associados:colunas';
 const TAMANHOS = [25, 50, 100] as const;
-const MAX_IMPRESSAO = 5000;
 
 type Lista = (typeof LISTAS_DE_ID)[number];
 
@@ -68,7 +66,6 @@ export class RelatorioAssociadosPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly fb = inject(NonNullableFormBuilder);
-  private readonly branding = inject(BRANDING);
 
   protected readonly termos = TERMOS;
   protected readonly meses = MESES;
@@ -211,6 +208,9 @@ export class RelatorioAssociadosPage {
   // --- Ações -----------------------------------------------------------------------------
   protected readonly exportando = signal<'csv' | 'xls' | 'pdf' | null>(null);
   protected readonly erroExportar = signal<string | null>(null);
+  /** Último arquivo gerado (ID único do relatório, registrado no log). */
+  protected readonly ultimoGerado = signal<{ id: string; formato: string } | null>(null);
+  protected readonly limites = LIMITES_EXPORTACAO;
 
   constructor() {
     // A URL manda: ao mudar (voltar/avançar, link compartilhado), o formulário acompanha.
@@ -370,77 +370,51 @@ export class RelatorioAssociadosPage {
   // --- Exportação ------------------------------------------------------------------------
 
   protected exportar(formato: 'csv' | 'xls'): void {
-    if (this.exportando()) return;
+    this.baixar(formato, null);
+  }
+
+  /** PDF do JasperReports, aberto em outra aba (a aba é aberta já no clique para não ser bloqueada). */
+  protected pdf(): void {
+    const janela = window.open('', '_blank');
+    janela?.document.write('<p style="font:14px system-ui;padding:24px">Gerando o relatório…</p>');
+    this.baixar('pdf', janela);
+  }
+
+  private baixar(formato: 'csv' | 'xls' | 'pdf', janela: Window | null): void {
+    if (this.exportando()) {
+      janela?.close();
+      return;
+    }
     this.exportando.set(formato);
     this.erroExportar.set(null);
+    this.ultimoGerado.set(null);
+    const url = formato === 'pdf' ? RELATORIO_ASSOCIADOS_API.pdf : RELATORIO_ASSOCIADOS_API.exportar;
+    const extra: Record<string, string | readonly string[]> = { colunas: this.colunas(), ordenar: this.ordenar() };
+    if (formato !== 'pdf') extra['formato'] = formato;
     this.http
-      .get(apiUrl(RELATORIO_ASSOCIADOS_API.exportar), {
-        params: paramsDaApi(this.filtro(), { formato, colunas: this.colunas(), ordenar: this.ordenar() }),
-        responseType: 'blob',
-        observe: 'response',
-      })
+      .get(apiUrl(url), { params: paramsDaApi(this.filtro(), extra), responseType: 'blob', observe: 'response' })
       .subscribe({
         next: (res) => {
           this.exportando.set(null);
-          const nome = nomeDoArquivo(res.headers.get('Content-Disposition')) ?? `${TERMOS.membrosMin}.${formato}`;
-          if (res.body) salvarArquivo(res.body, nome);
+          const id = res.headers.get('X-Id-Relatorio');
+          const nome = nomeDoArquivo(res.headers.get('Content-Disposition')) ?? `${TERMOS.membrosMin}${id ? '-' + id : ''}.${formato}`;
+          if (id) this.ultimoGerado.set({ id, formato: formato.toUpperCase() });
+          if (!res.body) return;
+          if (formato === 'pdf' && janela && !janela.closed) {
+            const objeto = URL.createObjectURL(res.body);
+            janela.location.href = objeto;
+            setTimeout(() => URL.revokeObjectURL(objeto), 60_000);
+          } else {
+            salvarArquivo(res.body, nome);
+          }
         },
         error: async (e: unknown) => {
           this.exportando.set(null);
-          this.erroExportar.set(await mensagemDeBlob(e, 'exportar o relatório'));
+          janela?.close();
+          this.erroExportar.set(await mensagemDeBlob(e, formato === 'pdf' ? 'gerar o PDF' : 'exportar o relatório'));
         },
       });
   }
-
-  /** Abre uma janela com o relatório formatado e chama a impressão (salvar como PDF). */
-  protected async imprimir(): Promise<void> {
-    if (this.exportando()) return;
-    const total = this.resultado()?.total ?? 0;
-    const janela = window.open('', '_blank');
-    if (!janela) {
-      this.erroExportar.set('O navegador bloqueou a janela de impressão. Permita pop-ups para este site e tente de novo.');
-      return;
-    }
-    janela.document.write('<p style="font:14px system-ui;padding:24px">Preparando o relatório…</p>');
-    this.exportando.set('pdf');
-    this.erroExportar.set(null);
-    try {
-      const linhas: LinhaRelatorio[] = [];
-      const limite = Math.min(total, MAX_IMPRESSAO);
-      for (let p = 0; linhas.length < limite; p++) {
-        const r = await firstValueFrom(
-          this.http
-            .get<unknown>(apiUrl(RELATORIO_ASSOCIADOS_API.consultar), {
-              params: paramsDaApi(this.filtro(), { pagina: p, tamanho: 1000, ordenar: this.ordenar(), agrupar: '' }),
-            })
-            .pipe(map(toResultado)),
-        );
-        linhas.push(...r.linhas);
-        if (r.linhas.length < 1000) break;
-      }
-      const html = htmlImpressao({
-        titulo: `Relatório de ${TERMOS.membrosMin}`,
-        empresa: this.branding.tenant.name,
-        filtros: this.filtrosDescritos(),
-        colunas: this.colunasVisiveis(),
-        linhas: linhas.slice(0, MAX_IMPRESSAO),
-        total,
-        geradoEm: new Date(),
-      });
-      janela.document.open();
-      janela.document.write(html);
-      janela.document.close();
-      janela.focus();
-      setTimeout(() => janela.print(), 300);
-    } catch (e) {
-      janela.close();
-      this.erroExportar.set(erroUsuarios(e, 'preparar a impressão'));
-    } finally {
-      this.exportando.set(null);
-    }
-  }
-
-  protected readonly maxImpressao = MAX_IMPRESSAO;
 }
 
 function lerColunas(): string[] | null {
@@ -457,7 +431,7 @@ async function mensagemDeBlob(e: unknown, acao: string): Promise<string> {
   if (e instanceof HttpErrorResponse && e.error instanceof Blob) {
     try {
       const texto = (await e.error.text()).trim();
-      if (texto && e.status === 400 && texto.length < 400 && !texto.startsWith('{') && !texto.startsWith('<')) return texto;
+      if (texto && (e.status === 400 || e.status === 500) && texto.length < 400 && !texto.startsWith('{') && !texto.startsWith('<')) return texto;
       return erroUsuarios(new HttpErrorResponse({ status: e.status, error: texto }), acao);
     } catch {
       /* segue para a mensagem padrão */

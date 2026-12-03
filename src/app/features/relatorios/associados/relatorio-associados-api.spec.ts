@@ -7,13 +7,13 @@ import {
   errosDoFiltro,
   filhasDe,
   filtroDaUrl,
-  htmlImpressao,
   nomeDoArquivo,
   paramsDaApi,
   queryDoFiltro,
   toOpcoes,
   toResultado,
   COLUNAS,
+  LIMITES_EXPORTACAO,
 } from './relatorio-associados-api';
 
 function leitor(q: Record<string, string | string[]>) {
@@ -124,17 +124,11 @@ describe('relatório de associados: resultado e saída', () => {
   it('nome do arquivo no cabeçalho', () => {
     expect(nomeDoArquivo('attachment; filename="associados-2026-12-01.xls"')).toBe('associados-2026-12-01.xls');
     expect(nomeDoArquivo(null)).toBeNull();
+    expect(nomeDoArquivo('inline; filename="associados-REL-20261203153342-YXG34Q.pdf"')).toBe('associados-REL-20261203153342-YXG34Q.pdf');
   });
 
-  it('impressão escapa o conteúdo', () => {
-    const r = toResultado({ linhas: [{ idAssociado: 1, nome: '<b>ANA</b> & CIA' }], total: 3 });
-    const html = htmlImpressao({
-      titulo: 'Relatório', empresa: 'X "Y"', filtros: ['Busca: "<a>"'], colunas: COLUNAS.filter((c) => c.key === 'nome'),
-      linhas: r.linhas, total: 3, geradoEm: new Date(2026, 11, 1, 10, 0),
-    });
-    expect(html.includes('<b>ANA</b>')).toBe(false);
-    expect(html.includes('&lt;b&gt;ANA&lt;/b&gt; &amp; CIA')).toBe(true);
-    expect(html.includes('X &quot;Y&quot;')).toBe(true);
-    expect(html.includes('impressos 1')).toBe(true);
+  it('limites por formato', () => {
+    expect(LIMITES_EXPORTACAO.pdf).toBe(20000);
+    expect(LIMITES_EXPORTACAO.xls).toBe(65000);
   });
 });

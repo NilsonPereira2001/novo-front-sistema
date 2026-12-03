@@ -190,9 +190,9 @@ Permissão `RELATORIO_ASSOCIADOS` (criada na subida do back; marque no usuário)
 
 - **Filtros combináveis** (listas aceitam vários valores): nome/matrícula/CPF, situação, vínculo, instituição (filtrada pelos vínculos), unidade (filtrada pelas instituições), graduação, quadro, tipo de sócio, forma de pagamento, empresa conveniada, convênio ativo, sexo, estado civil, idade mínima/máxima, aniversariantes do mês, com/sem dependentes, com/sem restrição, UF, cidade, bairro, período de adesão e de desligamento.
 - **Resultado:** total, contagem por situação, gráfico por um agrupamento à escolha (vínculo, unidade, faixa etária, ano de adesão, cidade…), lista paginada com ordenação e colunas escolhidas (lembradas neste navegador).
-- **Exportação:** Excel (.xls, até 65.000 linhas) e CSV (até 50.000) gerados no servidor com as colunas escolhidas; cada exportação fica no log de relatórios. **Imprimir / PDF** abre o relatório formatado (com filtros aplicados e data) em outra janela, até 5.000 linhas.
+- **Exportação** (sempre com as colunas escolhidas): **PDF** gerado pelo JasperReports no servidor (até 20.000 linhas, abre em outra aba) com logo e dados da empresa, título, **ID único do relatório**, filtros aplicados, contagem por situação, rodapé com **gerado por, data e hora, ID** e página X de Y; **Excel** (.xls, até 65.000) e **CSV** (até 50.000). Todo arquivo recebe um ID `REL-aaaaMMddHHmmss-XXXXXX`, que vem no cabeçalho `X-Id-Relatorio`, aparece na tela e no nome do arquivo, e fica registrado no log de relatórios.
 - Os filtros ficam na URL: dá para recarregar, voltar e compartilhar o relatório.
-- **Endpoints:** `GET relatorios/associados/opcoes`, `GET relatorios/associados?{filtros}&pagina=&tamanho=&ordenar=&agrupar=`, `GET relatorios/associados/exportar?{filtros}&formato=csv|xls&colunas=…`.
+- **Endpoints:** `GET relatorios/associados/opcoes`, `GET relatorios/associados?{filtros}&pagina=&tamanho=&ordenar=&agrupar=`, `GET relatorios/associados/exportar?{filtros}&formato=csv|xls&colunas=…`, `GET relatorios/associados/pdf?{filtros}&colunas=…`.
 
 ### Jurídico › Meu painel (`/juridico/meu-painel`)
 
