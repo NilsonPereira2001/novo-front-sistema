@@ -1,0 +1,173 @@
+<header class="page-header">
+  <div class="page-header__text">
+    <p class="page-eyebrow">Finanças da empresa</p>
+    <h1 class="page-title">Painel de finanças</h1>
+    <p class="page-subtitle">Saldos, contas a pagar e a receber e o resultado de {{ mesAtual }}.</p>
+  </div>
+  <div class="page-header__actions">
+    <a class="btn btn--secondary" routerLink="/financas/lancamentos" [queryParams]="{ novo: 'RECEITA' }"><app-icon name="arrow-up-circle" /> Nova receita</a>
+    <a class="btn btn--primary" routerLink="/financas/lancamentos" [queryParams]="{ novo: 'DESPESA' }"><app-icon name="arrow-down-circle" /> Nova despesa</a>
+    <button type="button" class="btn btn--secondary" (click)="recarregar()" aria-label="Atualizar painel"><app-icon name="refresh-cw" /></button>
+  </div>
+</header>
+
+@if (erro(); as kind) {
+  <section class="card"><app-load-error [kind]="kind" (retry)="recarregar()" /></section>
+} @else if (dados(); as d) {
+  <div class="conteudo" [class.is-stale]="recarregando()" [attr.aria-busy]="recarregando()">
+    @if (semContas()) {
+      <section class="card state">
+        <span class="state__icon"><app-icon name="building" /></span>
+        <p class="state__title">Cadastre as contas da empresa</p>
+        <p class="state__text">
+          Informe as contas bancárias e o caixa com o saldo de partida. Marque a conta que recebe as mensalidades
+          dos associados para que elas entrem no saldo e no fluxo de caixa.
+        </p>
+        <a class="btn btn--primary" routerLink="/financas/cadastros">Cadastrar contas</a>
+      </section>
+    }
+
+    <section class="tiles" aria-label="Indicadores">
+      <article class="tile card">
+        <p class="tile__rotulo">Saldo em contas</p>
+        <p class="tile__valor" [class.tile__valor--negativo]="d.saldoTotal < 0">{{ d.saldoTotal | currency: 'BRL' }}</p>
+        <p class="tile__sub">{{ d.contas.length }} conta(s) ativa(s)</p>
+      </article>
+      <a class="tile card tile--link" routerLink="/financas/lancamentos" [queryParams]="{ tipo: 'DESPESA', situacao: 'PENDENTE' }">
+        <p class="tile__rotulo">A pagar nos próximos 7 dias</p>
+        <p class="tile__valor">{{ d.aPagar7Dias | currency: 'BRL' }}</p>
+        <p class="tile__sub">{{ d.aPagarHoje | currency: 'BRL' }} vence hoje</p>
+      </a>
+      <a class="tile card tile--link" routerLink="/financas/lancamentos" [queryParams]="{ tipo: 'DESPESA', situacao: 'ATRASADO' }">
+        <p class="tile__rotulo">Contas atrasadas</p>
+        <p class="tile__valor" [class.tile__valor--negativo]="d.aPagarAtrasado > 0">{{ d.aPagarAtrasado | currency: 'BRL' }}</p>
+        <p class="tile__sub">{{ d.qtdPagarAtrasado }} {{ d.qtdPagarAtrasado === 1 ? 'conta vencida' : 'contas vencidas' }}</p>
+      </a>
+      <article class="tile card">
+        <p class="tile__rotulo">Resultado do mês</p>
+        <p class="tile__valor" [class.tile__valor--negativo]="resultadoMes() < 0" [class.tile__valor--positivo]="resultadoMes() > 0">{{ resultadoMes() | currency: 'BRL' }}</p>
+        <p class="tile__sub">{{ entradasMes() | currency: 'BRL' }} entrou · {{ d.despesasMes | currency: 'BRL' }} saiu</p>
+      </article>
+    </section>
+
+    <div class="grade-2">
+      <section class="card bloco" aria-labelledby="t-contas">
+        <div class="bloco__cab">
+          <div>
+            <h2 class="bloco__titulo" id="t-contas">Contas</h2>
+            <p class="bloco__sub">Saldo de hoje</p>
+          </div>
+          <a class="link-button" routerLink="/financas/cadastros">Gerenciar</a>
+        </div>
+        @if (d.contas.length === 0) {
+          <p class="vazio">Nenhuma conta cadastrada.</p>
+        } @else {
+          <ul class="lista">
+            @for (c of d.contas; track c.id) {
+              <li>
+                <span class="lista__info">
+                  <strong>{{ c.nome }}</strong>
+                  <small>{{ tipoConta(c.tipo) }}@if (c.banco) { · {{ c.banco }} }@if (c.recebeAssociados) { · recebe as mensalidades }</small>
+                </span>
+                <span class="lista__valor" [class.negativo]="c.saldoAtual < 0">{{ c.saldoAtual | currency: 'BRL' }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="card bloco" aria-labelledby="t-entradas">
+        <div class="bloco__cab">
+          <div>
+            <h2 class="bloco__titulo" id="t-entradas">Entradas</h2>
+            <p class="bloco__sub">{{ mesAtual }} e a receber</p>
+          </div>
+          <a class="link-button" routerLink="/financas/fluxo">Fluxo de caixa</a>
+        </div>
+        <dl class="numeros">
+          <div><dt>Mensalidades e débitos de associados recebidos no mês</dt><dd>{{ d.associadosMes | currency: 'BRL' }}</dd></div>
+          <div><dt>Ainda a receber dos associados (ciclo atual)</dt><dd>{{ d.associadosAReceber | currency: 'BRL' }}</dd></div>
+          <div><dt>Outras receitas recebidas no mês</dt><dd>{{ d.receitasMes | currency: 'BRL' }}</dd></div>
+          <div><dt>Outras receitas a receber</dt><dd>{{ d.aReceberAberto | currency: 'BRL' }}</dd></div>
+          @if (d.aReceberAtrasado > 0) {
+            <div><dt>Receitas atrasadas</dt><dd class="negativo">{{ d.aReceberAtrasado | currency: 'BRL' }}</dd></div>
+          }
+        </dl>
+      </section>
+    </div>
+
+    <div class="grade-2">
+      <section class="card bloco" aria-labelledby="t-proximos">
+        <div class="bloco__cab">
+          <div>
+            <h2 class="bloco__titulo" id="t-proximos">Próximos vencimentos</h2>
+            <p class="bloco__sub">Até 15 dias</p>
+          </div>
+          <a class="link-button" routerLink="/financas/lancamentos" [queryParams]="{ situacao: 'PENDENTE' }">Ver todos</a>
+        </div>
+        @if (d.proximos.length === 0) {
+          <p class="vazio">Nada vencendo nos próximos dias.</p>
+        } @else {
+          <ul class="lista">
+            @for (m of d.proximos; track m.id) {
+              <li>
+                <span class="lista__dia"><strong>{{ dia(m.dataVencimento) | date: 'dd' }}</strong><small>{{ dia(m.dataVencimento) | date: 'MMM' }}</small></span>
+                <span class="lista__info">
+                  <strong>{{ m.descricao }}@if (m.parcela) { ({{ m.parcela }}/{{ m.totalParcelas }}) }</strong>
+                  <small>{{ m.categoria ?? '—' }}@if (m.fornecedor) { · {{ m.fornecedor }} }</small>
+                </span>
+                <span class="lista__valor" [class.positivo]="m.tipo === 'RECEITA'">{{ sinal(m) }} {{ m.valor | currency: 'BRL' }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="card bloco" aria-labelledby="t-atrasados">
+        <div class="bloco__cab">
+          <div>
+            <h2 class="bloco__titulo" id="t-atrasados">Atrasados</h2>
+            <p class="bloco__sub">Vencidos e ainda em aberto</p>
+          </div>
+          <a class="link-button" routerLink="/financas/lancamentos" [queryParams]="{ situacao: 'ATRASADO' }">Ver todos</a>
+        </div>
+        @if (d.atrasados.length === 0) {
+          <p class="vazio vazio--ok"><app-icon name="check-circle" /> Nenhuma conta atrasada.</p>
+        } @else {
+          <ul class="lista">
+            @for (m of d.atrasados; track m.id) {
+              <li>
+                <span class="lista__dia lista__dia--atraso"><strong>{{ dia(m.dataVencimento) | date: 'dd' }}</strong><small>{{ dia(m.dataVencimento) | date: 'MMM' }}</small></span>
+                <span class="lista__info">
+                  <strong>{{ m.descricao }}@if (m.parcela) { ({{ m.parcela }}/{{ m.totalParcelas }}) }</strong>
+                  <small>{{ m.categoria ?? '—' }}@if (m.fornecedor) { · {{ m.fornecedor }} }</small>
+                </span>
+                <span class="lista__valor" [class.positivo]="m.tipo === 'RECEITA'">{{ sinal(m) }} {{ m.valor | currency: 'BRL' }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+
+    <section class="card bloco" aria-labelledby="t-evolucao">
+      <div>
+        <h2 class="bloco__titulo" id="t-evolucao">Receitas × despesas</h2>
+        <p class="bloco__sub">Últimos 12 meses, pelo que foi efetivamente pago e recebido (receitas incluem os associados)</p>
+      </div>
+      <app-colunas-fluxo [itens]="evolucao()" titulo="Receitas e despesas dos últimos 12 meses" />
+    </section>
+
+    <section class="card bloco" aria-labelledby="t-categorias">
+      <div>
+        <h2 class="bloco__titulo" id="t-categorias">Despesas do mês por categoria</h2>
+        <p class="bloco__sub">Pagas em {{ mesAtual }}</p>
+      </div>
+      <app-barras [itens]="categorias()" titulo="Despesas do mês por categoria" [moeda]="true" vazio="Nenhuma despesa paga neste mês." />
+    </section>
+  </div>
+} @else {
+  <section class="tiles" aria-hidden="true">
+    @for (i of [1, 2, 3, 4]; track i) { <article class="tile card"><span class="skeleton"></span><span class="skeleton skeleton--titulo"></span></article> }
+  </section>
+}

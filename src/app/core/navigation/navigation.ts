@@ -134,6 +134,46 @@ export const NAVIGATION: readonly NavGroup[] = [
     ],
   },
   {
+    label: 'Finanças da empresa',
+    items: [
+      {
+        label: 'Painel de finanças',
+        path: 'financas',
+        icon: 'bar-chart',
+        description: 'Saldos, contas a pagar e a receber e resultado do mês',
+        available: true,
+      },
+      {
+        label: 'Contas a pagar e receber',
+        path: 'financas/lancamentos',
+        icon: 'receipt',
+        description: 'Despesas, receitas, parcelas e transferências entre contas',
+        available: true,
+      },
+      {
+        label: 'Fluxo de caixa',
+        path: 'financas/fluxo',
+        icon: 'refresh-cw',
+        description: 'Realizado e projetado, por mês ou por dia',
+        available: true,
+      },
+      {
+        label: 'Resultado (DRE)',
+        path: 'financas/resultado',
+        icon: 'clipboard-list',
+        description: 'Receitas menos despesas por categoria e mês',
+        available: true,
+      },
+      {
+        label: 'Cadastros financeiros',
+        path: 'financas/cadastros',
+        icon: 'sliders',
+        description: 'Contas bancárias, plano de contas e fornecedores',
+        available: true,
+      },
+    ],
+  },
+  {
     label: 'Jurídico',
     items: [
       {

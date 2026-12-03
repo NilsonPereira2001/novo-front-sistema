@@ -1,0 +1,129 @@
+<header class="page-header">
+  <div class="page-header__text">
+    <p class="page-eyebrow">Finanças da empresa</p>
+    <h1 class="page-title">Fluxo de caixa</h1>
+    <p class="page-subtitle">O que entrou e saiu, e a projeção com as contas em aberto e as mensalidades previstas.</p>
+  </div>
+  <div class="page-header__actions">
+    <a class="btn btn--secondary" routerLink="/financas/resultado"><app-icon name="bar-chart" /> Resultado (DRE)</a>
+  </div>
+</header>
+
+<section class="card filtros" aria-label="Filtros">
+  <div class="segmented" role="tablist" aria-label="Agrupar por">
+    <button type="button" role="tab" class="segmented__item" [class.is-active]="filtro().agrupar === 'MES'" [attr.aria-selected]="filtro().agrupar === 'MES'" (click)="agrupar('MES')">Por mês</button>
+    <button type="button" role="tab" class="segmented__item" [class.is-active]="filtro().agrupar === 'DIA'" [attr.aria-selected]="filtro().agrupar === 'DIA'" (click)="agrupar('DIA')">Por dia</button>
+  </div>
+  <div class="field">
+    <label class="field__label" for="fx-de">De</label>
+    <input id="fx-de" class="field__input" [type]="filtro().agrupar === 'MES' ? 'month' : 'date'" [value]="de()" (change)="campo('de', $event)" />
+  </div>
+  <div class="field">
+    <label class="field__label" for="fx-ate">Até</label>
+    <input id="fx-ate" class="field__input" [type]="filtro().agrupar === 'MES' ? 'month' : 'date'" [value]="ate()" (change)="campo('ate', $event)" />
+  </div>
+  <div class="field">
+    <label class="field__label" for="fx-conta">Conta</label>
+    <select id="fx-conta" class="field__select" (change)="campo('conta', $event)">
+      <option value="" [selected]="filtro().conta === null">Todas as contas</option>
+      @for (c of contas(); track c.id) { <option [value]="c.id" [selected]="filtro().conta === c.id">{{ c.nome }}</option> }
+    </select>
+  </div>
+  <app-financas-exportar [caminho]="caminhoArquivo" [params]="paramsExportar()" nome="fluxo-de-caixa" [desabilitado]="!dados()" />
+</section>
+
+@if (erro(); as kind) {
+  <section class="card"><app-load-error [kind]="kind" (retry)="recarregar()" /></section>
+} @else if (dados(); as d) {
+  <div class="conteudo" [class.is-stale]="carregando()" [attr.aria-busy]="carregando()">
+    @if (negativo(); as n) {
+      <app-alert tone="warning" heading="Atenção ao caixa">
+        Pela projeção, o saldo fica negativo em <strong>{{ n }}</strong>. Antecipe recebimentos ou reprograme pagamentos.
+      </app-alert>
+    }
+    @if (!d.incluiAssociados) {
+      <app-alert tone="info">
+        As mensalidades dos associados não entram neste fluxo porque nenhuma conta do filtro está marcada para recebê-las.
+        <a routerLink="/financas/cadastros">Marque a conta em Cadastros</a>.
+      </app-alert>
+    }
+
+    <section class="tiles" aria-label="Saldos">
+      <article class="tile card">
+        <p class="tile__rotulo">Saldo no início</p>
+        <p class="tile__valor" [class.negativo]="d.saldoInicial < 0">{{ d.saldoInicial | currency: 'BRL' }}</p>
+        <p class="tile__sub">antes do primeiro período</p>
+      </article>
+      <article class="tile card">
+        <p class="tile__rotulo">Saldo realizado no fim</p>
+        <p class="tile__valor" [class.negativo]="d.saldoFinalRealizado < 0">{{ d.saldoFinalRealizado | currency: 'BRL' }}</p>
+        <p class="tile__sub">só o que já foi pago e recebido</p>
+      </article>
+      <article class="tile card">
+        <p class="tile__rotulo">Saldo projetado no fim</p>
+        <p class="tile__valor" [class.negativo]="d.saldoFinalProjetado < 0">{{ d.saldoFinalProjetado | currency: 'BRL' }}</p>
+        <p class="tile__sub">com contas em aberto e previsões</p>
+      </article>
+      @if (d.incluiAssociados) {
+        <article class="tile card">
+          <p class="tile__rotulo">Média mensal dos associados</p>
+          <p class="tile__valor">{{ d.mediaAssociados | currency: 'BRL' }}</p>
+          <p class="tile__sub">recebido nos 3 últimos meses (base da previsão)</p>
+        </article>
+      }
+    </section>
+
+    <section class="card bloco" aria-labelledby="t-fluxo">
+      <div>
+        <h2 class="bloco__titulo" id="t-fluxo">Entradas e saídas</h2>
+        <p class="bloco__sub">Barras cheias = realizado; hachuradas = previsto. Transferências entre contas do filtro não aparecem.</p>
+      </div>
+      <app-colunas-fluxo [itens]="colunas()" titulo="Entradas e saídas por período" />
+    </section>
+
+    <section class="card table-card" aria-labelledby="t-tabela">
+      <h2 class="sr-only" id="t-tabela">Fluxo detalhado</h2>
+      <div class="table-scroll">
+        <table class="data-table tabela">
+          <caption class="sr-only">Fluxo de caixa detalhado por período</caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ d.agrupar === 'DIA' ? 'Dia' : 'Mês' }}</th>
+              <th scope="col" class="num">Receitas</th>
+              <th scope="col" class="num">Associados</th>
+              <th scope="col" class="num">Despesas</th>
+              <th scope="col" class="num">Transf.</th>
+              <th scope="col" class="num">Saldo realizado</th>
+              <th scope="col" class="num prev">A receber</th>
+              <th scope="col" class="num prev">Associados prev.</th>
+              <th scope="col" class="num prev">A pagar</th>
+              <th scope="col" class="num">Saldo projetado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of d.periodos; track p.inicio) {
+              <tr [class.futuro]="p.futuro">
+                <th scope="row">{{ p.rotulo }}</th>
+                <td class="num">{{ p.entradas | currency: 'BRL' }}</td>
+                <td class="num">{{ p.associados | currency: 'BRL' }}</td>
+                <td class="num">{{ p.saidas | currency: 'BRL' }}</td>
+                <td class="num">{{ p.transferencias | currency: 'BRL' }}</td>
+                <td class="num forte" [class.negativo]="p.saldoRealizado < 0">{{ p.saldoRealizado | currency: 'BRL' }}</td>
+                <td class="num prev">{{ p.entradasPrevistas | currency: 'BRL' }}</td>
+                <td class="num prev">{{ p.associadosPrevistos | currency: 'BRL' }}</td>
+                <td class="num prev">{{ p.saidasPrevistas | currency: 'BRL' }}</td>
+                <td class="num forte" [class.negativo]="p.saldoProjetado < 0">{{ p.saldoProjetado | currency: 'BRL' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="nota">
+        Contas atrasadas entram como previstas no período de hoje. A previsão dos associados usa os débitos do ciclo atual ainda não
+        pagos (mês corrente) e, nos meses seguintes, a média recebida nos 3 últimos meses completos@if (d.agrupar === 'DIA') { — no agrupamento por dia ela não aparece}.
+      </p>
+    </section>
+  </div>
+} @else {
+  <section class="card"><div class="lista-carregando" aria-busy="true">Calculando o fluxo…</div></section>
+}

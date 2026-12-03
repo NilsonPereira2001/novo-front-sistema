@@ -274,6 +274,33 @@ export const routes: Routes = [
         loadComponent: () => import('./features/juridico/atendimentos/form/atendimento-form').then((m) => m.AtendimentoFormPage),
       },
       {
+        path: 'financas',
+        pathMatch: 'full',
+        title: pageTitle('Painel de finanças'),
+        loadComponent: () => import('./features/financas/painel/painel-financas').then((m) => m.PainelFinancasPage),
+      },
+      {
+        path: 'financas/lancamentos',
+        title: pageTitle('Contas a pagar e receber'),
+        loadComponent: () =>
+          import('./features/financas/lancamentos/financas-lancamentos').then((m) => m.FinancasLancamentosPage),
+      },
+      {
+        path: 'financas/fluxo',
+        title: pageTitle('Fluxo de caixa'),
+        loadComponent: () => import('./features/financas/fluxo/fluxo-caixa').then((m) => m.FluxoCaixaPage),
+      },
+      {
+        path: 'financas/resultado',
+        title: pageTitle('Resultado'),
+        loadComponent: () => import('./features/financas/resultado/resultado-financas').then((m) => m.ResultadoFinancasPage),
+      },
+      {
+        path: 'financas/cadastros',
+        title: pageTitle('Cadastros financeiros'),
+        loadComponent: () => import('./features/financas/cadastros/financas-cadastros').then((m) => m.FinancasCadastrosPage),
+      },
+      {
         path: 'financeiro/painel',
         title: pageTitle('Painel financeiro'),
         loadComponent: () =>

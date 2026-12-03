@@ -1,0 +1,198 @@
+<header class="page-header">
+  <div class="page-header__text">
+    <p class="page-eyebrow">Finanças da empresa</p>
+    <h1 class="page-title">Contas a pagar e receber</h1>
+    <p class="page-subtitle">Despesas, receitas e transferências entre contas. As mensalidades dos associados entram sozinhas pelo Financeiro.</p>
+  </div>
+  <div class="page-header__actions">
+    <button type="button" class="btn btn--secondary" (click)="novo('TRANSFERENCIA')"><app-icon name="refresh-cw" /> Transferência</button>
+    <button type="button" class="btn btn--secondary" (click)="novo('RECEITA')"><app-icon name="arrow-up-circle" /> Nova receita</button>
+    <button type="button" class="btn btn--primary" (click)="novo('DESPESA')"><app-icon name="arrow-down-circle" /> Nova despesa</button>
+  </div>
+</header>
+
+@if (aviso(); as a) {
+  <app-alert [tone]="a.tom" class="aviso">{{ a.texto }}</app-alert>
+}
+
+<section class="card table-card">
+  <div class="toolbar">
+    <div class="segmented" role="tablist" aria-label="Tipo">
+      @for (a of abas; track a.key) {
+        <button type="button" role="tab" class="segmented__item" [class.is-active]="filtro().aba === a.key" [attr.aria-selected]="filtro().aba === a.key" (click)="trocarAba(a.key)">
+          {{ a.nome }}
+        </button>
+      }
+    </div>
+    <app-search-field label="Buscar lançamentos" placeholder="Descrição, documento ou fornecedor" [value]="url.searchText()" (valueChange)="url.search($event)" (clear)="url.clearSearch()" />
+  </div>
+
+  <div class="filtros">
+    <div class="field">
+      <label class="field__label" for="f-sit">Situação</label>
+      <select id="f-sit" class="field__select" (change)="trocarSituacao($event)">
+        @for (s of situacoes; track s.key) { <option [value]="s.key" [selected]="filtro().situacao === s.key">{{ s.nome }}</option> }
+      </select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="f-cat">Categoria</label>
+      <select id="f-cat" class="field__select" (change)="filtrar('categoria', $event)">
+        <option value="" [selected]="filtro().categoria === null">Todas</option>
+        @for (c of categoriasFiltro(); track c.id) {
+          <option [value]="c.id" [selected]="filtro().categoria === c.id">{{ c.idPai ? '   ' + c.nome : c.nome }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="f-conta">Conta</label>
+      <select id="f-conta" class="field__select" (change)="filtrar('conta', $event)">
+        <option value="" [selected]="filtro().conta === null">Todas</option>
+        @for (c of opcoes().contas; track c.id) { <option [value]="c.id" [selected]="filtro().conta === c.id">{{ c.nome }}</option> }
+      </select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="f-centro">Centro de custo</label>
+      <select id="f-centro" class="field__select" (change)="filtrar('centro', $event)">
+        <option value="" [selected]="filtro().departamento === null">Todos</option>
+        @for (d of opcoes().departamentos; track d.id) { <option [value]="d.id" [selected]="filtro().departamento === d.id">{{ d.nome }}</option> }
+      </select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="f-data">Período por</label>
+      <select id="f-data" class="field__select" (change)="trocarCampoData($event)">
+        <option value="VENCIMENTO" [selected]="filtro().data === 'VENCIMENTO'">Vencimento</option>
+        <option value="PAGAMENTO" [selected]="filtro().data === 'PAGAMENTO'">Pagamento</option>
+        <option value="COMPETENCIA" [selected]="filtro().data === 'COMPETENCIA'">Competência</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="f-de">De</label>
+      <input id="f-de" class="field__input" type="date" [value]="filtro().de" (change)="filtrar('de', $event)" />
+    </div>
+    <div class="field">
+      <label class="field__label" for="f-ate">Até</label>
+      <input id="f-ate" class="field__input" type="date" [value]="filtro().ate" (change)="filtrar('ate', $event)" />
+    </div>
+    @if (temFiltro()) {
+      <button type="button" class="link-button limpar" (click)="limpar()">Limpar filtros</button>
+    }
+  </div>
+
+  @if (pagina(); as p) {
+    <dl class="resumo" aria-label="Resumo do filtro">
+      <div><dt>Lançamentos</dt><dd>{{ p.resumo.quantidade }}</dd></div>
+      <div><dt>Total</dt><dd>{{ p.resumo.total | currency: 'BRL' }}</dd></div>
+      <div><dt>Quitado</dt><dd class="ok">{{ p.resumo.pago | currency: 'BRL' }}</dd></div>
+      <div><dt>Em aberto</dt><dd>{{ p.resumo.aberto | currency: 'BRL' }}</dd></div>
+      <div><dt>Atrasado</dt><dd [class.ruim]="p.resumo.atrasado > 0">{{ p.resumo.atrasado | currency: 'BRL' }}</dd></div>
+    </dl>
+  }
+
+  @if (erro(); as kind) {
+    <app-load-error [kind]="kind" (retry)="recarregar()" />
+  } @else if (pagina(); as p) {
+    @if (p.itens.length === 0) {
+      <div class="state">
+        <span class="state__icon"><app-icon name="receipt" /></span>
+        <p class="state__title">{{ temFiltro() ? 'Nada encontrado com esses filtros' : 'Nenhum lançamento ainda' }}</p>
+        <p class="state__text">{{ temFiltro() ? 'Mude ou limpe os filtros.' : 'Lance a primeira despesa ou receita da empresa.' }}</p>
+      </div>
+    } @else {
+      <div class="table-scroll" [class.is-stale]="carregando()" [attr.aria-busy]="carregando()">
+        <table class="data-table">
+          <caption class="sr-only">Lançamentos financeiros</caption>
+          <thead>
+            <tr>
+              <th scope="col">Vencimento</th>
+              <th scope="col">Descrição</th>
+              <th scope="col">Categoria</th>
+              <th scope="col">Conta</th>
+              <th scope="col">Situação</th>
+              <th scope="col" class="num">Valor</th>
+              <th scope="col"><span class="sr-only">Ações</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of p.itens; track m.id) {
+              <tr [class.cancelado]="m.situacao === 'CANCELADO'">
+                <td class="nowrap">{{ dia(m.dataVencimento) | date: 'dd/MM/yyyy' }}</td>
+                <td>
+                  <span class="cell-strong">{{ m.descricao }}</span>
+                  @if (m.parcela) { <span class="tag tag--outline">{{ m.parcela }}/{{ m.totalParcelas }}</span> }
+                  <span class="sub">
+                    {{ rotuloTipo[m.tipo] }}@if (m.fornecedor) { · {{ m.fornecedor }} }@if (m.documento) { · doc. {{ m.documento }} }
+                    @if (m.situacao === 'CANCELADO' && m.motivoCancelamento) { · motivo: {{ m.motivoCancelamento }} }
+                  </span>
+                </td>
+                <td>{{ m.categoria ?? '—' }}@if (m.departamento) { <span class="sub">{{ m.departamento }}</span> }</td>
+                <td>
+                  @if (m.tipo === 'TRANSFERENCIA') { {{ m.conta }} → {{ m.contaDestino }} } @else { {{ m.conta ?? 'A definir' }} }
+                </td>
+                <td>
+                  <span class="status" [attr.data-tone]="tom(m.situacao)"><span class="status__dot"></span>{{ rotuloSituacao(m) }}</span>
+                  @if (m.dataPagamento && m.tipo !== 'TRANSFERENCIA') { <span class="sub">em {{ dia(m.dataPagamento) | date: 'dd/MM/yyyy' }}</span> }
+                </td>
+                <td class="num" [class.receita]="m.tipo === 'RECEITA'">
+                  {{ sinal(m) }} {{ (m.valorPago ?? m.valor) | currency: 'BRL' }}
+                  @if (m.valorPago !== null && m.valorPago !== m.valor) { <span class="sub">previsto {{ m.valor | currency: 'BRL' }}</span> }
+                </td>
+                <td class="acoes">
+                  @if (m.situacao === 'ABERTO' || m.situacao === 'ATRASADO') {
+                    <button type="button" class="btn btn--secondary btn--sm" (click)="abrirAcao(m, 'baixa')">{{ m.tipo === 'RECEITA' ? 'Receber' : 'Pagar' }}</button>
+                  }
+                  @if (m.situacao !== 'CANCELADO' && m.tipo !== 'TRANSFERENCIA') {
+                    <button type="button" class="icon-btn" (click)="editar(m)" [attr.aria-label]="'Editar ' + m.descricao"><app-icon name="pencil" /></button>
+                  }
+                  @if (m.situacao === 'PAGO' && m.tipo !== 'TRANSFERENCIA') {
+                    <button type="button" class="icon-btn" (click)="estornar(m)" [disabled]="estornando() === m.id" [attr.aria-label]="'Estornar a baixa de ' + m.descricao" title="Estornar baixa">
+                      <app-icon name="history" />
+                    </button>
+                  }
+                  @if (m.situacao !== 'CANCELADO' && (m.situacao !== 'PAGO' || m.tipo === 'TRANSFERENCIA')) {
+                    <button type="button" class="icon-btn icon-btn--danger" (click)="abrirAcao(m, 'cancelar')" [attr.aria-label]="'Cancelar ' + m.descricao" title="Cancelar">
+                      <app-icon name="x" />
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pagination
+        [page]="url.page()"
+        [size]="url.size()"
+        [total]="p.total"
+        [totalPages]="totalPaginas()"
+        [sizeOptions]="url.sizeOptions"
+        itemLabel="lançamentos"
+        (pageChange)="url.setPage($event)"
+        (sizeChange)="url.setSize($event)"
+      />
+    }
+  } @else {
+    <div class="lista-carregando" aria-busy="true">Carregando lançamentos…</div>
+  }
+
+  <footer class="rodape">
+    <a class="link-button" routerLink="/financas/cadastros">Contas, categorias e fornecedores</a>
+    <app-financas-exportar [caminho]="caminhoArquivo" [params]="paramsExportar()" nome="financas-lancamentos" [desabilitado]="(pagina()?.total ?? 0) === 0" />
+  </footer>
+</section>
+
+<app-movimento-dialog
+  [open]="formAberto()"
+  [opcoes]="opcoes()"
+  [movimento]="editando()"
+  [tipoInicial]="tipoNovo()"
+  (salvo)="salvou($event, 'form')"
+  (closed)="formAberto.set(false)"
+/>
+<app-baixa-dialog
+  [open]="acaoAberta()"
+  [acao]="acao()"
+  [movimento]="alvo()"
+  [opcoes]="opcoes()"
+  (salvo)="salvou($event, 'acao')"
+  (closed)="acaoAberta.set(false)"
+/>

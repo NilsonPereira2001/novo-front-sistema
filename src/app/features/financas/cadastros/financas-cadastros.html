@@ -1,0 +1,282 @@
+<header class="page-header">
+  <div class="page-header__text">
+    <p class="page-eyebrow">Finanças da empresa</p>
+    <h1 class="page-title">Cadastros financeiros</h1>
+    <p class="page-subtitle">Contas da empresa, plano de contas e fornecedores. O que não se usa mais fica inativo para preservar o histórico.</p>
+  </div>
+  <div class="page-header__actions">
+    <a class="btn btn--secondary" routerLink="/financas/lancamentos"><app-icon name="receipt" /> Contas a pagar e receber</a>
+  </div>
+</header>
+
+<div class="segmented" role="tablist" aria-label="Cadastro">
+  @for (a of abas; track a.key) {
+    <button type="button" role="tab" class="segmented__item" [class.is-active]="aba() === a.key" [attr.aria-selected]="aba() === a.key" (click)="trocarAba(a.key)">{{ a.nome }}</button>
+  }
+</div>
+
+@if (aviso(); as a) { <app-alert tone="success">{{ a }}</app-alert> }
+
+@switch (aba()) {
+  @case ('contas') {
+    <section class="card table-card">
+      <div class="toolbar">
+        <p class="explica">
+          O saldo de cada conta parte do <strong>saldo inicial</strong> na data informada e soma o que foi pago e recebido nela depois disso.
+          A conta marcada como <strong>recebe as mensalidades</strong> soma também os débitos pagos pelos associados.
+        </p>
+        <button type="button" class="btn btn--primary btn--sm" (click)="abrirConta(null)"><app-icon name="plus" /> Nova conta</button>
+      </div>
+      @let e = contas();
+      @if (e.status === 'error') {
+        <app-load-error [kind]="e.kind" (retry)="recarregar()" />
+      } @else if (e.status === 'loading') {
+        <div class="lista-carregando" aria-busy="true">Carregando contas…</div>
+      } @else {
+          @let lista = e.data;
+          @if (lista.length === 0) {
+            <div class="state">
+              <span class="state__icon"><app-icon name="building" /></span>
+              <p class="state__title">Nenhuma conta cadastrada</p>
+              <p class="state__text">Cadastre as contas bancárias e o caixa da empresa com o saldo de partida.</p>
+            </div>
+          } @else {
+            <div class="table-scroll">
+              <table class="data-table">
+                <caption class="sr-only">Contas da empresa</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Conta</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">Banco</th>
+                    <th scope="col" class="num">Saldo inicial</th>
+                    <th scope="col" class="num">Saldo atual</th>
+                    <th scope="col">Situação</th>
+                    <th scope="col"><span class="sr-only">Ações</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (c of lista; track c.id) {
+                    <tr>
+                      <td>
+                        <span class="cell-strong">{{ c.nome }}</span>
+                        @if (c.recebeAssociados) { <span class="tag tag--primary">recebe as mensalidades</span> }
+                      </td>
+                      <td>{{ tipoConta(c.tipo) }}</td>
+                      <td>{{ c.banco ?? '—' }}@if (c.agencia || c.numero) { <span class="sub">ag. {{ c.agencia ?? '—' }} · conta {{ c.numero ?? '—' }}</span> }</td>
+                      <td class="num">{{ c.saldoInicial | currency: 'BRL' }}<span class="sub">em {{ dia(c.dataSaldoInicial) | date: 'dd/MM/yyyy' }}</span></td>
+                      <td class="num forte" [class.negativo]="c.saldoAtual < 0">{{ c.saldoAtual | currency: 'BRL' }}</td>
+                      <td><span class="status" [attr.data-tone]="c.ativa ? 'success' : 'neutral'"><span class="status__dot"></span>{{ c.ativa ? 'Ativa' : 'Inativa' }}</span></td>
+                      <td class="acoes"><button type="button" class="icon-btn" (click)="abrirConta(c)" [attr.aria-label]="'Editar ' + c.nome"><app-icon name="pencil" /></button></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+      }
+    </section>
+  }
+
+  @case ('categorias') {
+    @let ec = categorias();
+    @if (ec.status === 'error') {
+      <section class="card"><app-load-error [kind]="ec.kind" (retry)="recarregar()" /></section>
+    } @else if (ec.status === 'loading') {
+      <section class="card"><div class="lista-carregando" aria-busy="true">Carregando categorias…</div></section>
+    } @else {
+        <div class="grade-2">
+          @for (g of categoriasPorTipo(); track g.tipo) {
+            <section class="card bloco" [attr.aria-labelledby]="'t-' + g.tipo">
+              <div class="bloco__cab">
+                <h2 class="bloco__titulo" [id]="'t-' + g.tipo">{{ g.nome }}</h2>
+                <button type="button" class="btn btn--secondary btn--sm" (click)="abrirCategoria(null, g.tipo)"><app-icon name="plus" /> Categoria</button>
+              </div>
+              @if (g.itens.length === 0) {
+                <p class="vazio">Nenhuma categoria.</p>
+              } @else {
+                <ul class="cats">
+                  @for (c of g.itens; track c.id) {
+                    <li [class.cats__sub]="c.idPai !== null" [class.cats__inativa]="!c.ativa">
+                      <span class="cats__nome">{{ c.nome }}@if (!c.ativa) { <small>(inativa)</small> }</span>
+                      <span class="cats__acoes">
+                        @if (c.idPai === null && c.ativa) {
+                          <button type="button" class="link-button" (click)="abrirCategoria(null, c.tipo, c.id)" [attr.aria-label]="'Nova subcategoria em ' + c.nome">+ sub</button>
+                        }
+                        <button type="button" class="icon-btn" (click)="abrirCategoria(c)" [attr.aria-label]="'Editar ' + c.nome"><app-icon name="pencil" /></button>
+                      </span>
+                    </li>
+                  }
+                </ul>
+              }
+            </section>
+          }
+        </div>
+    }
+  }
+
+  @case ('fornecedores') {
+    <section class="card table-card">
+      <div class="toolbar">
+        <div class="busca">
+          <label class="sr-only" for="fn-busca">Buscar fornecedor</label>
+          <input id="fn-busca" class="field__input" type="search" placeholder="Nome, CPF ou CNPJ" [value]="busca()" (input)="busca.set($any($event.target).value)" />
+          <label class="check"><input type="checkbox" [checked]="inativos()" (change)="inativos.set(!inativos())" /> Mostrar inativos</label>
+        </div>
+        <button type="button" class="btn btn--primary btn--sm" (click)="abrirFornecedor(null)"><app-icon name="plus" /> Novo fornecedor</button>
+      </div>
+      @let e = fornecedores();
+      @if (e.status === 'error') {
+        <app-load-error [kind]="e.kind" (retry)="recarregar()" />
+      } @else if (e.status === 'loading') {
+        <div class="lista-carregando" aria-busy="true">Carregando fornecedores…</div>
+      } @else {
+          @let lista = e.data;
+          @if (lista.length === 0) {
+            <div class="state">
+              <span class="state__icon"><app-icon name="briefcase" /></span>
+              <p class="state__title">{{ busca() ? 'Nenhum fornecedor encontrado' : 'Nenhum fornecedor cadastrado' }}</p>
+              <p class="state__text">Fornecedores também podem ser cadastrados na hora de lançar uma despesa.</p>
+            </div>
+          } @else {
+            <div class="table-scroll">
+              <table class="data-table">
+                <caption class="sr-only">Fornecedores</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Nome</th>
+                    <th scope="col">CPF/CNPJ</th>
+                    <th scope="col">Contato</th>
+                    <th scope="col">Chave PIX</th>
+                    <th scope="col">Situação</th>
+                    <th scope="col"><span class="sr-only">Ações</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (f of lista; track f.id) {
+                    <tr>
+                      <td class="cell-strong">{{ f.nome }}</td>
+                      <td class="nowrap">{{ doc(f.documento) }}</td>
+                      <td>{{ tel(f.telefone) }}@if (f.email) { <span class="sub">{{ f.email }}</span> }@if (!f.telefone && !f.email) { — }</td>
+                      <td>{{ f.chavePix ?? '—' }}</td>
+                      <td><span class="status" [attr.data-tone]="f.ativo ? 'success' : 'neutral'"><span class="status__dot"></span>{{ f.ativo ? 'Ativo' : 'Inativo' }}</span></td>
+                      <td class="acoes"><button type="button" class="icon-btn" (click)="abrirFornecedor(f)" [attr.aria-label]="'Editar ' + f.nome"><app-icon name="pencil" /></button></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+      }
+    </section>
+  }
+}
+
+<app-dialog [titulo]="tituloEditor()" [open]="editor() !== null" (closed)="fechar()" [size]="editor() === 'categorias' ? 'normal' : 'wide'">
+  @switch (editor()) {
+    @case ('contas') {
+      <form id="form-cad" class="form-grid" [formGroup]="formConta" (ngSubmit)="salvar()" novalidate>
+        <div class="field span-8">
+          <label class="field__label" for="ct-nome">Nome <span class="field__req" aria-hidden="true">*</span></label>
+          <input id="ct-nome" class="field__input" type="text" maxlength="100" formControlName="nome" placeholder="Ex.: BANCO DO BRASIL - MOVIMENTO" />
+        </div>
+        <div class="field span-4">
+          <label class="field__label" for="ct-tipo">Tipo</label>
+          <select id="ct-tipo" class="field__select" formControlName="tipo">
+            @for (t of tiposConta; track t.key) { <option [ngValue]="t.key">{{ t.nome }}</option> }
+          </select>
+        </div>
+        @if (!ehCaixa()) {
+          <div class="field span-6">
+            <label class="field__label" for="ct-banco">Banco</label>
+            <select id="ct-banco" class="field__select" formControlName="idBanco">
+              <option [ngValue]="null">Não informado</option>
+              @for (b of bancos(); track b.id) { <option [ngValue]="b.id">{{ b.nome }}</option> }
+            </select>
+          </div>
+          <div class="field span-3">
+            <label class="field__label" for="ct-ag">Agência</label>
+            <input id="ct-ag" class="field__input" type="text" maxlength="20" formControlName="agencia" />
+          </div>
+          <div class="field span-3">
+            <label class="field__label" for="ct-num">Conta</label>
+            <input id="ct-num" class="field__input" type="text" maxlength="30" formControlName="numero" />
+          </div>
+        }
+        <div class="field span-6">
+          <label class="field__label" for="ct-saldo">Saldo inicial (R$)</label>
+          <input id="ct-saldo" class="field__input num" type="text" inputmode="decimal" formControlName="saldoInicial" aria-describedby="ct-saldo-ajuda" />
+          <p class="field__hint" id="ct-saldo-ajuda">Saldo no começo do dia abaixo (use "-" se estiver negativo).</p>
+        </div>
+        <div class="field span-6">
+          <label class="field__label" for="ct-data">Data do saldo inicial <span class="field__req" aria-hidden="true">*</span></label>
+          <input id="ct-data" class="field__input" type="date" formControlName="dataSaldoInicial" />
+        </div>
+        <label class="check span-12">
+          <input type="checkbox" formControlName="recebeAssociados" />
+          Recebe as mensalidades e débitos dos associados (só uma conta; marcar aqui desmarca a anterior)
+        </label>
+        <label class="check span-12"><input type="checkbox" formControlName="ativa" /> Conta ativa</label>
+      </form>
+    }
+    @case ('categorias') {
+      <form id="form-cad" class="form-grid" [formGroup]="formCategoria" (ngSubmit)="salvar()" novalidate>
+        <div class="field span-12">
+          <label class="field__label" for="cg-nome">Nome <span class="field__req" aria-hidden="true">*</span></label>
+          <input id="cg-nome" class="field__input" type="text" maxlength="100" formControlName="nome" />
+        </div>
+        <div class="field span-6">
+          <label class="field__label" for="cg-tipo">Tipo</label>
+          <select id="cg-tipo" class="field__select" formControlName="tipo">
+            <option ngValue="DESPESA">Despesa</option>
+            <option ngValue="RECEITA">Receita</option>
+          </select>
+        </div>
+        <div class="field span-6">
+          <label class="field__label" for="cg-pai">Dentro de</label>
+          <select id="cg-pai" class="field__select" formControlName="idPai">
+            <option [ngValue]="null">— É uma categoria principal —</option>
+            @for (p of paisDoTipo(); track p.id) { <option [ngValue]="p.id">{{ p.nome }}</option> }
+          </select>
+        </div>
+        <label class="check span-12"><input type="checkbox" formControlName="ativa" /> Ativa (aparece para novos lançamentos)</label>
+      </form>
+    }
+    @case ('fornecedores') {
+      <form id="form-cad" class="form-grid" [formGroup]="formFornecedor" (ngSubmit)="salvar()" novalidate>
+        <div class="field span-8">
+          <label class="field__label" for="fn-nome">Nome / razão social <span class="field__req" aria-hidden="true">*</span></label>
+          <input id="fn-nome" class="field__input" type="text" maxlength="150" formControlName="nome" />
+        </div>
+        <div class="field span-4">
+          <label class="field__label" for="fn-doc">CPF ou CNPJ</label>
+          <input id="fn-doc" class="field__input" type="text" inputmode="numeric" formControlName="documento" (input)="mascarar('documento', $event)" />
+        </div>
+        <div class="field span-4">
+          <label class="field__label" for="fn-tel">Telefone</label>
+          <input id="fn-tel" class="field__input" type="tel" formControlName="telefone" (input)="mascarar('telefone', $event)" />
+        </div>
+        <div class="field span-4">
+          <label class="field__label" for="fn-email">E-mail</label>
+          <input id="fn-email" class="field__input" type="email" maxlength="150" formControlName="email" />
+        </div>
+        <div class="field span-4">
+          <label class="field__label" for="fn-pix">Chave PIX</label>
+          <input id="fn-pix" class="field__input" type="text" maxlength="150" formControlName="chavePix" />
+        </div>
+        <div class="field span-12">
+          <label class="field__label" for="fn-obs">Observação</label>
+          <textarea id="fn-obs" class="field__input area" rows="2" maxlength="1000" formControlName="observacao"></textarea>
+        </div>
+        <label class="check span-12"><input type="checkbox" formControlName="ativo" /> Ativo</label>
+      </form>
+    }
+  }
+  @if (erro()) { <app-alert tone="danger" class="erro">{{ erro() }}</app-alert> }
+  <div dialog-actions>
+    <button type="button" class="btn btn--secondary btn--sm" (click)="fechar()" [disabled]="enviando()">Cancelar</button>
+    <button type="submit" form="form-cad" class="btn btn--primary btn--sm" [disabled]="enviando()">
+      @if (enviando()) { <span class="spinner" aria-hidden="true"></span> Salvando… } @else { Salvar }
+    </button>
+  </div>
+</app-dialog>

@@ -184,6 +184,37 @@ Código em `features/juridico/painel/`. Endpoints do `JuridicoDashboardControlle
 - **Próximas audiências** (30 dias, as 10 primeiras) e distribuições: processos por situação e por área; atendimentos realizados por tipo e por área no período.
 - **Testes:** `painel-juridico-api.spec.ts`.
 
+### Finanças da empresa (`/financas`)
+
+Gestão financeira da própria empresa, integrada ao módulo Financeiro dos associados
+(`FinancasController`, PR #8 do back-novo). Permissões: `FINANCAS_VER` (painel, listas, fluxo,
+resultado, exportar), `FINANCAS_LANCAR` (lançar, editar, baixar, estornar, cancelar) e
+`FINANCAS_CONFIGURAR` (contas e categorias). Elas são criadas no banco ao subir o back; precisam
+ser atribuídas aos usuários em Usuários e permissões.
+
+- **Painel** (`/financas`): saldo por conta, a pagar (hoje/7 dias/atrasado), entradas do mês
+  (associados + outras receitas), resultado do mês, próximos vencimentos, atrasados, despesas
+  por categoria e receitas × despesas dos últimos 12 meses.
+- **Contas a pagar e receber** (`/financas/lancamentos`): despesas, receitas e transferências;
+  avulso, **parcelado** (divide o valor; centavos na última) ou **mensal** (repete o valor),
+  2 a 120 vezes. Baixa com data, valor efetivo (juros/desconto), conta e forma; estorno;
+  edição de uma parcela ou "esta e as seguintes em aberto"; cancelamento com motivo (nada é
+  apagado). Filtros na URL e exportação PDF/Excel/CSV com ID único no log.
+- **Fluxo de caixa** (`/financas/fluxo`): por mês ou por dia, realizado e projetado. Projeção =
+  contas em aberto pelo vencimento (atrasadas no período de hoje) + mensalidades: no mês atual,
+  os débitos `EM TRANSAÇÃO ATUAL` ainda não pagos; nos seguintes, a média recebida nos 3 últimos
+  meses completos. Avisa o primeiro mês com saldo projetado negativo.
+- **Resultado (DRE)** (`/financas/resultado`): categoria × mês, regime de caixa ou competência,
+  com a linha das mensalidades e débitos dos associados.
+- **Cadastros** (`/financas/cadastros`): contas (saldo inicial na data; **uma** conta marcada
+  "recebe as mensalidades"), plano de contas com subcategorias (um plano padrão é criado se a
+  tabela estiver vazia) e fornecedores. Centro de custo = departamentos já cadastrados.
+
+**Integração com os associados:** as receitas dos associados não são lançadas à mão. Os débitos
+pagos no Financeiro (`status PAGO`, data = pagamento do débito ou do registro de pagamento) entram
+sozinhos, só leitura, no saldo e no fluxo da conta marcada "recebe as mensalidades". Sem conta
+marcada, eles aparecem no painel e no resultado, mas não no saldo.
+
 ## Regra: situação do associado (status + restrição)
 
 Sempre que o sistema mostra ou filtra a situação de um associado, ela é **status + restrição**:

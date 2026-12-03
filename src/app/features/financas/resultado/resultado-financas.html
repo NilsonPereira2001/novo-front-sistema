@@ -1,0 +1,111 @@
+<header class="page-header">
+  <div class="page-header__text">
+    <p class="page-eyebrow">Finanças da empresa</p>
+    <h1 class="page-title">Resultado</h1>
+    <p class="page-subtitle">Receitas menos despesas, por categoria e mês (DRE gerencial). Inclui as mensalidades e débitos dos associados.</p>
+  </div>
+  <div class="page-header__actions">
+    <a class="btn btn--secondary" routerLink="/financas/fluxo"><app-icon name="arrow-left" /> Fluxo de caixa</a>
+  </div>
+</header>
+
+<section class="card filtros" aria-label="Filtros">
+  <div class="field">
+    <label class="field__label" for="rs-ano">Ano</label>
+    <select id="rs-ano" class="field__select" (change)="ano($event)">
+      @for (a of anos; track a) { <option [value]="a" [selected]="filtro().ano === a">{{ a }}</option> }
+    </select>
+  </div>
+  <div class="regime">
+    <span class="field__label" id="rs-regime">Regime</span>
+    <div class="segmented" role="radiogroup" aria-labelledby="rs-regime">
+      <button type="button" role="radio" class="segmented__item" [class.is-active]="filtro().regime === 'CAIXA'" [attr.aria-checked]="filtro().regime === 'CAIXA'" (click)="mudar({ regime: null })">Caixa</button>
+      <button type="button" role="radio" class="segmented__item" [class.is-active]="filtro().regime === 'COMPETENCIA'" [attr.aria-checked]="filtro().regime === 'COMPETENCIA'" (click)="mudar({ regime: 'COMPETENCIA' })">Competência</button>
+    </div>
+  </div>
+  <p class="explica">
+    @if (filtro().regime === 'CAIXA') {
+      Pelo que foi efetivamente pago e recebido em cada mês.
+    } @else {
+      Pelo mês a que cada receita ou despesa se refere, paga ou não. Associados: débitos gerados no mês.
+    }
+  </p>
+  <app-financas-exportar [caminho]="caminhoArquivo" [params]="paramsExportar()" nome="resultado" [desabilitado]="!dados()" />
+</section>
+
+@if (erro(); as kind) {
+  <section class="card"><app-load-error [kind]="kind" (retry)="recarregar()" /></section>
+} @else if (dados(); as d) {
+  @if (totais(); as t) {
+    <section class="tiles" aria-label="Totais do ano" [class.is-stale]="carregando()">
+      <article class="tile card"><p class="tile__rotulo">Receitas em {{ d.ano }}</p><p class="tile__valor">{{ t.receitas | currency: 'BRL' }}</p></article>
+      <article class="tile card"><p class="tile__rotulo">Despesas em {{ d.ano }}</p><p class="tile__valor">{{ t.despesas | currency: 'BRL' }}</p></article>
+      <article class="tile card">
+        <p class="tile__rotulo">Resultado</p>
+        <p class="tile__valor" [class.negativo]="t.resultado < 0" [class.positivo]="t.resultado > 0">{{ t.resultado | currency: 'BRL' }}</p>
+        @if (t.receitas > 0) { <p class="tile__sub">margem de {{ ((t.resultado / t.receitas) * 100).toFixed(1).replace('.', ',') }}%</p> }
+      </article>
+    </section>
+  }
+
+  <section class="card table-card" [class.is-stale]="carregando()" [attr.aria-busy]="carregando()">
+    <div class="table-scroll">
+      <table class="data-table dre">
+        <caption class="sr-only">Resultado de {{ d.ano }} por categoria e mês, regime de {{ d.regime === 'CAIXA' ? 'caixa' : 'competência' }}</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="nome">Categoria</th>
+            @for (m of meses; track m) { <th scope="col" class="num">{{ m }}</th> }
+            <th scope="col" class="num">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="grupo">
+            <th scope="row" class="nome">Receitas</th>
+            @for (v of d.totalReceitas; track $index) { <td class="num">{{ v | currency: 'BRL' : '' : '1.0-0' }}</td> }
+            <td class="num">{{ totais()?.receitas | currency: 'BRL' : '' : '1.0-0' }}</td>
+          </tr>
+          @for (l of receitas(); track l.nome + l.idCategoria) {
+            <ng-container *ngTemplateOutlet="linha; context: { $implicit: l }" />
+          }
+          @if (receitas().length === 0) { <tr><td class="vazio" [attr.colspan]="14">Nenhuma receita no período.</td></tr> }
+          <tr class="grupo">
+            <th scope="row" class="nome">Despesas</th>
+            @for (v of d.totalDespesas; track $index) { <td class="num">{{ v | currency: 'BRL' : '' : '1.0-0' }}</td> }
+            <td class="num">{{ totais()?.despesas | currency: 'BRL' : '' : '1.0-0' }}</td>
+          </tr>
+          @for (l of despesas(); track l.nome + l.idCategoria) {
+            <ng-container *ngTemplateOutlet="linha; context: { $implicit: l }" />
+          }
+          @if (despesas().length === 0) { <tr><td class="vazio" [attr.colspan]="14">Nenhuma despesa no período.</td></tr> }
+        </tbody>
+        <tfoot>
+          <tr class="resultado">
+            <th scope="row" class="nome">Resultado</th>
+            @for (v of d.resultado; track $index) { <td class="num" [class.negativo]="v < 0">{{ v | currency: 'BRL' : '' : '1.0-0' }}</td> }
+            <td class="num" [class.negativo]="(totais()?.resultado ?? 0) < 0">{{ totais()?.resultado | currency: 'BRL' : '' : '1.0-0' }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="nota">Valores em reais, sem centavos na tela (o PDF e o Excel trazem os centavos). Clique numa categoria para ver as subcategorias.</p>
+  </section>
+} @else {
+  <section class="card"><div class="lista-carregando" aria-busy="true">Calculando o resultado…</div></section>
+}
+
+<ng-template #linha let-l>
+  <tr [class.sub]="l.nivel === 1">
+    <th scope="row" class="nome">
+      @if (l.nivel === 0 && l.idCategoria !== null && comFilhas().has(l.idCategoria)) {
+        <button type="button" class="abrir" (click)="alternar(l.idCategoria)" [attr.aria-expanded]="abertas().has(l.idCategoria)">
+          <app-icon [name]="abertas().has(l.idCategoria) ? 'chevron-down' : 'chevron-right'" /> {{ l.nome }}
+        </button>
+      } @else {
+        {{ l.nome }}
+      }
+    </th>
+    @for (v of l.valores; track $index) { <td class="num" [class.zero]="v === 0">{{ v | currency: 'BRL' : '' : '1.0-0' }}</td> }
+    <td class="num total">{{ l.total | currency: 'BRL' : '' : '1.0-0' }}</td>
+  </tr>
+</ng-template>

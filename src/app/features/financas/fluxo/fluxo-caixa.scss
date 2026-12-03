@@ -1,0 +1,20 @@
+:host { display: flex; flex-direction: column; gap: var(--space-5); }
+.filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-4); padding: var(--space-4) var(--space-5); font-size: var(--text-sm); }
+.filtros .field { min-width: 10rem; }
+.filtros app-financas-exportar { margin-left: auto; }
+.conteudo { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; transition: opacity var(--transition-fast); &.is-stale { opacity: 0.6; } }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-3); }
+.tile { display: flex; flex-direction: column; gap: 2px; padding: var(--space-3) var(--space-5); p { margin: 0; } }
+.tile__rotulo { font-size: var(--text-sm); font-weight: 600; color: var(--color-gray-600); }
+.tile__valor { font-size: 1.5rem; font-weight: 700; line-height: 1.2; color: var(--color-navy-900); font-variant-numeric: tabular-nums; }
+.tile__sub { font-size: var(--text-xs); color: var(--color-text-muted); }
+.negativo { color: var(--color-danger) !important; }
+.bloco { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); min-width: 0; }
+.bloco__titulo { margin: 0; font-size: var(--text-base, 1rem); font-weight: 700; color: var(--color-navy-900); }
+.bloco__sub { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+.tabela .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tabela th[scope='row'] { text-align: left; font-weight: 600; white-space: nowrap; }
+.tabela .prev { color: var(--color-gray-600); font-style: italic; }
+.tabela .forte { font-weight: 700; }
+.nota { margin: 0; padding: var(--space-3) var(--space-5) var(--space-4); font-size: var(--text-xs); color: var(--color-text-muted); }
+.tabela tr.futuro td { background: var(--color-gray-50); }
