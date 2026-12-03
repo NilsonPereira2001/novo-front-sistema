@@ -272,6 +272,13 @@ export const NAVIGATION: readonly NavGroup[] = [
         description: 'Lançamentos, convênios, extrato, inadimplentes, recebimentos e créditos',
         available: true,
       },
+      {
+        label: 'Relatórios jurídicos',
+        path: 'relatorios/juridico',
+        icon: 'scale',
+        description: 'Processos, carteira por advogado, movimentações, audiências e atendimentos',
+        available: true,
+      },
     ],
   },
   {

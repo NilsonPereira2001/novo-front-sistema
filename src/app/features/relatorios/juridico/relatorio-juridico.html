@@ -1,0 +1,197 @@
+<header class="page-header">
+  <div class="page-header__text">
+    <p class="page-eyebrow">Relatórios</p>
+    <h1 class="page-title">Relatórios jurídicos</h1>
+    <p class="page-subtitle">Processos, movimentações, audiências e atendimentos. Gere em PDF, Excel ou CSV; cada arquivo recebe um ID e fica registrado no log.</p>
+  </div>
+</header>
+
+@for (g of grupos; track g.nome) {
+  <section class="grupo-tipos" [attr.aria-label]="g.nome">
+    <h2 class="grupo-tipos__nome">{{ g.nome }}</h2>
+    <div class="tipos">
+      @for (r of g.itens; track r.key) {
+        <button type="button" class="tipo card" [class.is-ativo]="def()?.key === r.key" [attr.aria-pressed]="def()?.key === r.key" (click)="escolherTipo(r.key)">
+          <span class="tipo__icone"><app-icon [name]="r.icone" /></span>
+          <span class="tipo__texto">
+            <strong>{{ r.titulo }}</strong>
+            <small>{{ r.descricao }}</small>
+          </span>
+        </button>
+      }
+    </div>
+  </section>
+}
+
+@if (def(); as d) {
+  <section class="card bloco" aria-labelledby="t-filtros">
+    <header class="bloco__cab">
+      <div>
+        <h2 class="bloco__titulo" id="t-filtros">Filtros · {{ d.titulo }}</h2>
+        @if (d.periodoPadrao) { <p class="dica">Sem período escolhido: {{ d.periodoPadrao }}.</p> }
+      </div>
+    </header>
+    @if (opcoesEstado().status === 'error') {
+      <app-alert tone="warning">
+        Não foi possível carregar as listas dos filtros.
+        <button type="button" class="link-button" (click)="recarregarOpcoes()">Tentar de novo</button>
+      </app-alert>
+    }
+    <form class="filtros" [formGroup]="form" (ngSubmit)="gerar()" novalidate>
+      @if (usa('periodo')) {
+        <div class="field">
+          <label class="field__label" for="jur-de">{{ d.periodo ?? 'Período' }} de</label>
+          <input id="jur-de" type="date" class="field__input" [formControl]="form.controls.de" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="jur-ate">até</label>
+          <input id="jur-ate" type="date" class="field__input" [formControl]="form.controls.ate" />
+        </div>
+      }
+      @if (usa('andamento')) {
+        <div class="field">
+          <label class="field__label" for="jur-and">Andamento</label>
+          <select id="jur-and" class="field__input" [formControl]="form.controls.andamento">
+            <option value="">Todos</option>
+            @for (a of andamentos; track a.valor) { <option [value]="a.valor">{{ a.nome }}</option> }
+          </select>
+        </div>
+      }
+      @if (usa('situacao')) {
+        <div class="field">
+          <label class="field__label" for="jur-sit">Situação do atendimento</label>
+          <select id="jur-sit" class="field__input" [formControl]="form.controls.situacao">
+            <option value="">Todas</option>
+            @for (s of situacoes; track s.valor) { <option [value]="s.valor">{{ s.nome }}</option> }
+          </select>
+        </div>
+      }
+      @if (usa('status')) {
+        <app-multi-escolha label="Situação do processo" [control]="ctl('status')" [itens]="itens().status" todos="Todas" />
+      }
+      @if (usa('areas')) {
+        <app-multi-escolha label="Área do processo" [control]="ctl('areas')" [itens]="itens().areas" todos="Todas" />
+      }
+      @if (usa('responsaveis')) {
+        <app-multi-escolha label="Responsável" [control]="ctl('responsaveis')" [itens]="itens().responsaveis" />
+      }
+      @if (usa('colaboradores')) {
+        <app-multi-escolha label="Atendido por" [control]="ctl('colaboradores')" [itens]="itens().colaboradores" />
+      }
+      @if (usa('tipos')) {
+        <app-multi-escolha label="Tipo de atendimento" [control]="ctl('tipos')" [itens]="itens().tipos" />
+      }
+      @if (usa('areasAtuacao')) {
+        <app-multi-escolha label="Área de atuação" [control]="ctl('areasAtuacao')" [itens]="itens().areasAtuacao" todos="Todas" />
+      }
+      @if (usa('texto')) {
+        <div class="field">
+          <label class="field__label" for="jur-txt">{{ d.texto ?? 'Busca' }}</label>
+          <input id="jur-txt" type="search" class="field__input" [formControl]="form.controls.texto" />
+        </div>
+      }
+
+      @if (erros().length) {
+        <app-alert tone="warning" class="filtros__largo">
+          @for (e of erros(); track e) { <span class="erro">{{ e }}</span> }
+        </app-alert>
+      }
+
+      <div class="filtros__acoes filtros__largo">
+        <button type="submit" class="btn btn--primary"><app-icon name="search" /> Gerar prévia</button>
+        <button type="button" class="btn btn--secondary" (click)="limpar()">Limpar</button>
+      </div>
+    </form>
+  </section>
+
+  @if (erroConsulta(); as kind) {
+    <section class="card"><app-load-error [kind]="kind" (retry)="recarregar()" /></section>
+  } @else if (previa(); as p) {
+    <section class="card bloco resultado" [class.is-stale]="carregando()" [attr.aria-busy]="carregando()" aria-labelledby="t-res">
+      <header class="bloco__cab bloco__cab--wrap">
+        <div>
+          <h2 class="bloco__titulo" id="t-res">{{ p.titulo }}</h2>
+          <p class="bloco__sub">{{ p.total | number }} {{ p.total === 1 ? 'linha' : 'linhas' }}</p>
+        </div>
+        <div class="acoes">
+          <button type="button" class="btn btn--primary" (click)="gerarArquivo('pdf')" [disabled]="!!gerando() || p.total === 0">
+            @if (gerando() === 'pdf') { <span class="spinner" aria-hidden="true"></span> } @else { <app-icon name="printer" /> } PDF
+          </button>
+          <button type="button" class="btn btn--secondary" (click)="gerarArquivo('xls')" [disabled]="!!gerando() || p.total === 0">
+            @if (gerando() === 'xls') { <span class="spinner" aria-hidden="true"></span> } @else { <app-icon name="download" /> } Excel
+          </button>
+          <button type="button" class="btn btn--secondary" (click)="gerarArquivo('csv')" [disabled]="!!gerando() || p.total === 0">
+            @if (gerando() === 'csv') { <span class="spinner" aria-hidden="true"></span> } @else { <app-icon name="file-text" /> } CSV
+          </button>
+        </div>
+      </header>
+
+      @if (erroArquivo(); as msg) {
+        <app-alert tone="danger">{{ msg }}</app-alert>
+      } @else if (ultimoGerado(); as g) {
+        <app-alert tone="success">{{ g.formato }} gerado. ID do relatório: <strong class="cell-mono">{{ g.id }}</strong> (registrado no log de relatórios).</app-alert>
+      }
+
+      @if (p.filtros.length) {
+        <ul class="chips" aria-label="Filtros aplicados">
+          @for (f of p.filtros; track f) { <li class="chip">{{ f }}</li> }
+        </ul>
+      }
+      @if (p.totais.length) {
+        <ul class="totais" aria-label="Totais">
+          @for (t of p.totais; track t) { <li>{{ t }}</li> }
+        </ul>
+      }
+
+      @if (p.total === 0) {
+        <div class="state">
+          <span class="state__icon"><app-icon name="inbox" /></span>
+          <p class="state__title">Nada encontrado</p>
+          <p class="state__text">Ajuste os filtros e gere a prévia de novo.</p>
+        </div>
+      } @else {
+        <div class="tabela-rolagem">
+          <table class="data-table">
+            <thead>
+              <tr>
+                @for (c of p.colunas; track c.key) {
+                  <th scope="col" [class.num]="c.tipo !== 'TEXTO' && c.tipo !== 'DATA'">{{ c.titulo }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of p.linhas; track $index) {
+                <tr>
+                  @for (c of p.colunas; track c.key; let i = $index) {
+                    <td [class.num]="c.tipo !== 'TEXTO' && c.tipo !== 'DATA'" [class.cell-mono]="c.tipo === 'DATA'" [class.resumo]="c.key === 'resumo'">{{ formatar(l[i], c.tipo) }}</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-pagination
+          [page]="pagina()"
+          [size]="tamanho()"
+          [total]="p.total"
+          [totalPages]="totalPaginas()"
+          [sizeOptions]="tamanhos"
+          itemLabel="linhas"
+          (pageChange)="setPagina($event)"
+          (sizeChange)="setTamanho($event)"
+        />
+      }
+    </section>
+  } @else if (carregando()) {
+    <section class="card bloco" aria-busy="true">
+      <span class="skeleton" style="width: 40%"></span>
+      <span class="skeleton" style="width: 70%"></span>
+    </section>
+  }
+} @else {
+  <section class="card state">
+    <span class="state__icon"><app-icon name="scale" /></span>
+    <p class="state__title">Escolha um relatório</p>
+    <p class="state__text">Clique num dos tipos acima para ver os filtros.</p>
+  </section>
+}

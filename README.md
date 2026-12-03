@@ -197,6 +197,22 @@ Textos como `NÃO`, `SEM` ou vazio contam como sem restrição.
   (filtro, agrupamento, coluna e contagem por situação), diretoria (só associado sem restrição pode ser nomeado),
   convênios (aderentes e associados ativos), saúde (titular ativo) e colaboradores (vínculo de associado).
 
+### Relatórios › Jurídicos (`/relatorios/juridico`)
+
+Permissão `RELATORIO_JURIDICO` (criada na subida do back; marque no usuário). Mesmo funcionamento dos financeiros: tipo → filtros → prévia com totais → **PDF** (JasperReports, com logo, ID, gerado por, data/hora), **Excel** ou **CSV**; ID `REL-…` no log de relatórios.
+
+| Tipo | Conteúdo | Filtros |
+|---|---|---|
+| Processos | número (CNJ), classe, assunto, área, situação, responsável, partes, cadastro, última movimentação, dias sem movimentação; totais de ativos/encerrados/parados | andamento (ativos, parados, encerrados), situação, área, responsável, cadastro, busca (número, classe, assunto, parte) |
+| Carteira por advogado | por responsável: processos, ativos, parados, encerrados, movimentações em 30 dias, audiências nos próximos 30 | situação, área, responsável |
+| Movimentações | data, processo, responsável, movimentação, resumo | período (padrão: últimos 30 dias), responsável, área, situação, número |
+| Audiências | data, processo, tipo, situação, responsável, área, partes | período (padrão: próximos 30 dias), responsável, área, número |
+| Atendimentos | data, hora, atendido(s), tipo, área, assunto, modalidade, situação, atendido por | período (padrão: mês atual), situação, colaborador, tipo, área de atuação |
+| Atendimentos por colaborador | atendidos, não compareceu, agendados, total, % comparecimento | período, colaborador, tipo, área de atuação |
+| Atendimentos por tipo e área | por tipo e área: atendidos, não compareceu, agendados, total | período, tipo, área de atuação, colaborador |
+
+Encerrado/parado seguem o painel jurídico (parado = ativo sem movimentação há mais de 180 dias, contando do cadastro quando não há movimentação).
+
 ### Relatórios › Financeiros (`/relatorios/financeiro`)
 
 Permissão `RELATORIO_FINANCEIRO` (criada na subida do back; marque no usuário). Escolha o tipo, ajuste os filtros, veja a prévia paginada com totais e gere **PDF** (JasperReports: logo, ID único, gerado por, data/hora, filtros, totais e página X de Y), **Excel** ou **CSV**. Todo arquivo recebe um ID `REL-…` e fica no log de relatórios. Estado na URL (`?tipo=…&filtros`).

@@ -221,6 +221,11 @@ export const routes: Routes = [
       },
       { path: 'relatorios', pathMatch: 'full', redirectTo: 'relatorios/associados' },
       {
+        path: 'relatorios/juridico',
+        title: pageTitle('Relatórios jurídicos'),
+        loadComponent: () => import('./features/relatorios/juridico/relatorio-juridico').then((m) => m.RelatorioJuridicoPage),
+      },
+      {
         path: 'relatorios/financeiro',
         title: pageTitle('Relatórios financeiros'),
         loadComponent: () =>
