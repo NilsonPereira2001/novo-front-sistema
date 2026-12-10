@@ -155,6 +155,10 @@
     </app-alert>
   }
 
+  @if (d.origem === 'api' && (d.perfil === 'membro' || d.perfil === 'dependente')) {
+    <app-carteirinha-card [idPessoa]="d.id" />
+  }
+
   <!-- Abas -->
   @if (perfil(); as pf) {
     <section class="card abas">

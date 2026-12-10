@@ -30,6 +30,7 @@ import { isRecord } from '../../../shared/utils/json-read';
 import { initials } from '../../../shared/utils/text';
 import { mensagemAmigavel } from '../cadastro-membro/data/cadastro-erro';
 import { PessoaDTO } from '../models/pessoa.dto';
+import { CarteirinhaCard } from '../carteirinha/carteirinha-card';
 import { AbaArquivos } from './abas/aba-arquivos';
 import { AbaDados } from './abas/aba-dados';
 import { AbaConvenios } from './abas/aba-convenios';
@@ -74,6 +75,7 @@ import {
     AbaArquivos,
     DesligarDialog,
     DocumentoDialog,
+    CarteirinhaCard,
   ],
   templateUrl: './pessoa-detalhe.html',
   styleUrl: './pessoa-detalhe.scss',

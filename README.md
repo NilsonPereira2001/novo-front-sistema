@@ -231,6 +231,18 @@ pagos no Financeiro (`status PAGO`, data = pagamento do débito ou do registro d
 sozinhos, só leitura, no saldo e no fluxo da conta marcada "recebe as mensalidades". Sem conta
 marcada, eles aparecem no painel e no resultado, mas não no saldo.
 
+### Carteirinha (ficha do associado ou dependente)
+
+Card "Carteirinha" na ficha (`CarteirinhaController`, PR #8 do back-novo):
+- **Situação:** liberada ou bloqueada pela regra status + restrição. O dependente precisa estar ativo
+  e o **titular sem restrição**; se o titular tem restrição, a do dependente fica bloqueada pelo mesmo
+  motivo. Etapa: a imprimir → a entregar → entregue; pendências do cadastro (sem foto, sem matrícula).
+- **Gerar PDF** (permissão `CARTEIRINHA_EMITIR`): tamanho cartão CR80 (85,6 × 54 mm), frente e verso,
+  com logo, foto, matrícula, nascimento, CPF parcial, titular/parentesco (dependente), QR code do
+  validador público e ID único registrado no log. No titular, opção de gerar junto as dos dependentes
+  liberados. Bloqueada → o servidor recusa com o motivo.
+- **Marcar impressa / entregue** e **nova via** (volta para "a imprimir"); fica no histórico da pessoa.
+
 ## Regra: situação do associado (status + restrição)
 
 Sempre que o sistema mostra ou filtra a situação de um associado, ela é **status + restrição**:
