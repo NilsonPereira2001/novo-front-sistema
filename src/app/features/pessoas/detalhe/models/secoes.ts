@@ -153,17 +153,7 @@ export function secoesDe(p: PessoaDetalhe, locale: string): Secao[] {
     });
   }
 
-  if (p.carteira) {
-    const simNao = (v: boolean | null) => (v === null ? VAZIO : v ? 'Sim' : 'Não');
-    secoes.push({
-      titulo: `Carteira de ${TERMOS.membroMin}`,
-      icon: 'badge-check',
-      campos: [
-        { rotulo: 'Impressa', valor: simNao(p.carteira.impressa) },
-        { rotulo: 'Entregue', valor: simNao(p.carteira.entregue) },
-      ],
-    });
-  }
+  // A carteira tem aba própria (Carteira).
 
   if (p.bancarios) {
     const b = p.bancarios;

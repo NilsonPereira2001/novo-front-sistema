@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 
+import { TERMOS } from '../../../core/config/terminologia';
 import { apiUrl } from '../../../core/http/api-url';
 import { Alert } from '../../../shared/components/alert/alert';
 import { Icon } from '../../../shared/components/icon/icon';
@@ -28,7 +29,7 @@ import {
   selector: 'app-carteirinha-card',
   imports: [RouterLink, Alert, Icon],
   template: `
-    <section class="card carteirinha" aria-labelledby="t-carteirinha">
+    <section class="carteirinha" aria-labelledby="t-carteirinha">
       <header class="cab">
         <span class="cab__icone" aria-hidden="true"><app-icon name="badge-check" /></span>
         <div class="cab__texto">
@@ -63,6 +64,28 @@ import {
           </div>
         }
       </header>
+
+      @if (s(); as c) {
+        <figure class="previa" [class.previa--bloqueada]="!c.liberada" aria-label="Prévia da frente da carteira">
+          <div class="previa__cartao">
+            <div class="previa__dados">
+              <span class="previa__tipo">{{ titulo }}</span>
+              <dl>
+                <div><dt>Nome</dt><dd>{{ c.nome }}</dd></div>
+                <div><dt>CPF</dt><dd>{{ cpfFormatado() }}</dd></div>
+                <div><dt>Tipo</dt><dd>{{ c.tipo === 'DEPENDENTE' ? 'DEPENDENTE' : (tipoNome() || 'ASSOCIADO') }}</dd></div>
+              </dl>
+              <span class="previa__registro"><small>Nº de registro</small>{{ c.idPessoa }}</span>
+            </div>
+            <div class="previa__qr">
+              @if (qrcode()) { <img [src]="qrcode()" alt="QR code validador" /> } @else { <span>QR code será criado ao gerar</span> }
+              <small>Escaneie para validar</small>
+            </div>
+            @if (!c.liberada) { <span class="previa__tarja">BLOQUEADA</span> }
+          </div>
+          <figcaption>Prévia dos dados impressos. O PDF usa o modelo oficial da carteira (frente e verso).</figcaption>
+        </figure>
+      }
 
       @if (erroCarga()) {
         <app-alert tone="danger">{{ erroCarga() }} <button type="button" class="link-button" (click)="recarregar()">Tentar de novo</button></app-alert>
@@ -128,7 +151,27 @@ import {
     </section>
   `,
   styles: `
-    .carteirinha { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-5); }
+    .carteirinha { display: flex; flex-direction: column; gap: var(--space-4); }
+    .previa { margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+    .previa figcaption { font-size: var(--text-xs); color: var(--color-text-muted); }
+    .previa__cartao {
+      position: relative; display: grid; grid-template-columns: 1fr auto; gap: var(--space-4); align-items: center;
+      width: 100%; max-width: 30rem; aspect-ratio: 85.6 / 54; padding: 1rem 1.25rem; box-sizing: border-box; overflow: hidden;
+      border-radius: 0.9rem; color: #fff; background: linear-gradient(135deg, #0b0b0b 0%, #1c1c1c 58%, #f1ede6 58.2%, #f6f3ee 100%);
+      box-shadow: inset 0 -0.6rem 0 #b8892e, 0 8px 20px rgba(0, 0, 0, 0.18);
+    }
+    .previa__dados { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+    .previa__tipo { font-size: 0.95rem; font-weight: 800; letter-spacing: 0.04em; color: #d6a84a; }
+    .previa__dados dl { margin: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+    .previa__dados dt { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; color: #d6a84a; }
+    .previa__dados dd { margin: 0; font-size: 0.72rem; font-weight: 700; border-bottom: 1px solid rgba(214, 168, 74, 0.45); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .previa__registro { align-self: flex-start; display: flex; flex-direction: column; padding: 0.2rem 0.5rem; border: 1px solid #d6a84a; border-radius: 0.35rem; font-size: 0.75rem; font-weight: 700; small { font-size: 0.55rem; color: #d6a84a; } }
+    .previa__qr { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; color: #222; text-align: center;
+      img, span { width: 5.5rem; height: 5.5rem; padding: 0.3rem; border: 2px solid #111; border-radius: 0.4rem; background: #fff; box-sizing: border-box; }
+      span { display: flex; align-items: center; font-size: 0.6rem; color: #666; }
+      small { font-size: 0.55rem; font-weight: 700; text-transform: uppercase; } }
+    .previa__tarja { position: absolute; inset: 42% -10% auto; transform: rotate(-12deg); padding: 0.3rem 0; text-align: center; font-weight: 800; letter-spacing: 0.3em; background: rgba(185, 28, 28, 0.88); color: #fff; }
+    .previa--bloqueada .previa__cartao { filter: grayscale(0.6); }
     .cab { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); }
     .cab__icone { display: inline-flex; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: var(--radius-md); background: var(--color-primary-soft); color: var(--color-primary); }
     .cab__texto { flex: 1; min-width: 12rem; }
@@ -154,10 +197,16 @@ import {
 export class CarteirinhaCard {
   /** Id da Pessoa (associado ou dependente). */
   readonly idPessoa = input.required<number>();
+  /** Da ficha: só para a prévia (o PDF usa os dados do servidor). */
+  readonly cpf = input<string | null>(null);
+  readonly qrcode = input<string | null | undefined>(null);
+  /** Nome do tipo no banco (ex.: AFILIADO), como sai na carteira. */
+  readonly tipoNome = input<string>('');
 
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly rotuloEtapa = ROTULO_ETAPA;
+  protected readonly titulo = TERMOS.membro.toUpperCase();
   protected readonly tom = tomCarteirinha;
 
   private readonly tentar = signal(0);
@@ -173,6 +222,10 @@ export class CarteirinhaCard {
   });
   protected readonly carregando = computed(() => this.estado().status === 'loading');
   protected readonly erroCarga = computed(() => (this.estado().status === 'error' ? 'Não foi possível consultar a carteirinha.' : null));
+  protected readonly cpfFormatado = computed(() => {
+    const d = (this.cpf() ?? '').replace(/\D/g, '');
+    return d.length === 11 ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}` : '—';
+  });
   protected readonly liberadosDependentes = computed(() => (this.s()?.dependentes ?? []).filter((d) => d.liberada).length);
 
   protected readonly gerando = signal<'so' | 'todos' | null>(null);

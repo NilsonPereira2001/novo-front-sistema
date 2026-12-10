@@ -155,10 +155,6 @@
     </app-alert>
   }
 
-  @if (d.origem === 'api' && (d.perfil === 'membro' || d.perfil === 'dependente')) {
-    <app-carteirinha-card [idPessoa]="d.id" />
-  }
-
   <!-- Abas -->
   @if (perfil(); as pf) {
     <section class="card abas">
@@ -201,6 +197,13 @@
           }
           @case ('arquivos') {
             <app-aba-arquivos [pessoaId]="d.id" />
+          }
+          @case ('carteira') {
+            @if (d.origem === 'api') {
+              <app-carteirinha-card [idPessoa]="d.id" [cpf]="d.pessoais.cpf" [qrcode]="d.qrcode" [tipoNome]="d.tipoNome" />
+            } @else {
+              <p class="muted">Carteira disponível só para cadastros reais (não para os dados de demonstração).</p>
+            }
           }
           @default {
             <app-aba-dados [detalhe]="d" />
