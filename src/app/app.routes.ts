@@ -5,6 +5,7 @@ import { guestGuard } from './core/auth/guards/guest.guard';
 import { pageTitle } from './core/config/app-title';
 import { NAV_ITEMS } from './core/navigation/navigation';
 import { TERMOS } from './core/config/terminologia';
+import { sistemaLiberadoGuard } from './core/sistema/situacao-sistema';
 
 /** Pergunta antes de sair de um formulário com dados preenchidos (o componente decide). */
 const confirmarSaida: CanDeactivateFn<{ podeSair(): boolean }> = (c) => c.podeSair();
@@ -31,9 +32,15 @@ const comingSoonRoutes: Routes = NAV_ITEMS.filter((item) => !item.available).map
  */
 export const routes: Routes = [
   {
+    // Plataforma bloqueou esta empresa: única tela que abre.
+    path: 'indisponivel',
+    title: 'Acesso indisponível',
+    loadComponent: () => import('./features/sistema/indisponivel').then((m) => m.Indisponivel),
+  },
+  {
     path: '',
     loadComponent: () => import('./layout/auth-layout/auth-layout').then((m) => m.AuthLayout),
-    canActivate: [guestGuard],
+    canActivate: [sistemaLiberadoGuard, guestGuard],
     children: [
       {
         path: 'login',
@@ -46,7 +53,7 @@ export const routes: Routes = [
     // Troca de senha: abre mesmo com senha provisória (o authGuard manda para cá).
     path: '',
     loadComponent: () => import('./layout/auth-layout/auth-layout').then((m) => m.AuthLayout),
-    canActivate: [sessionGuard],
+    canActivate: [sistemaLiberadoGuard, sessionGuard],
     children: [
       {
         path: 'trocar-senha',
@@ -64,7 +71,7 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () => import('./layout/main-layout/main-layout').then((m) => m.MainLayout),
-    canActivate: [authGuard],
+    canActivate: [sistemaLiberadoGuard, authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
       {

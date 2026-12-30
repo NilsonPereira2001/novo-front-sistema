@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 
+import { AvisoSistema } from '../../shared/components/aviso-sistema/aviso-sistema';
 import { Sidebar } from './sidebar/sidebar';
 import { Topbar } from './topbar/topbar';
 
@@ -21,7 +22,7 @@ const COLLAPSED_KEY = 'ga.menu-recolhido';
  */
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, Sidebar, Topbar],
+  imports: [RouterOutlet, Sidebar, Topbar, AvisoSistema],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -244,6 +244,20 @@ Aba "Carteira" na ficha (`CarteirinhaController`, PR #8 do back-novo):
   o servidor recusa com o motivo.
 - **Marcar impressa / entregue** e **nova via** (volta para "a imprimir"); fica no histórico da pessoa.
 
+## Implantação por empresa (sem recompilar)
+
+A mesma build atende qualquer empresa. Ao abrir, antes do Angular iniciar (`core/config/configuracao-inicial.ts`):
+1. lê `config.json` (`{ "apiUrl": "..." }`; vazio = `/backend`). No Docker ele é gerado da variável `API_URL`;
+2. busca `GET /sistema/marca` (nome, logo, "Associado"/"Afiliado") e `GET /sistema/situacao`.
+
+**Situação definida pela plataforma** (`core/sistema/situacao-sistema.ts`):
+- `SOMENTE_LEITURA`: faixa "Somente consulta" no topo; gravações recusadas pelo servidor (423) mostram a mensagem;
+- `BLOQUEADA`: todas as telas, inclusive o login, levam a `/indisponivel`, com botão "Tentar de novo".
+
+**Docker:** `docker build -t eixo-gestao-front:<versao> .` → nginx servindo a SPA. Variáveis:
+`API_URL` (padrão `/backend`: o nginx repassa para `API_UPSTREAM`, padrão `http://api:8081`, sem CORS).
+O `docker-compose.yml` por empresa está no `back-novo` (veja `docs/IMPLANTACAO.md` lá).
+
 ## Regra: situação do associado (status + restrição)
 
 Sempre que o sistema mostra ou filtra a situação de um associado, ela é **status + restrição**:

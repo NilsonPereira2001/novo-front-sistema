@@ -66,7 +66,7 @@ export class UsuariosService {
 /** Mensagem para o usuário: as regras do backend (400/403/404/409) vêm em texto. */
 export function erroUsuarios(e: unknown, acao: string): string {
   if (e instanceof HttpErrorResponse) {
-    if ([400, 403, 404, 409].includes(e.status)) {
+    if ([400, 403, 404, 409, 423].includes(e.status)) {
       return mensagemAmigavel(e.error) ?? (e.status === 403 ? `Seu usuário não tem permissão para ${acao}.` : `O servidor recusou: ${acao}.`);
     }
     if (e.status === 0) return 'Sem conexão com o servidor. Verifique a rede e tente novamente.';

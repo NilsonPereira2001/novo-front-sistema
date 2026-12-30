@@ -3,6 +3,7 @@ import { RouterOutlet } from '@angular/router';
 
 import { BRANDING } from '../../core/config/branding';
 import { TERMOS } from '../../core/config/terminologia';
+import { AvisoSistema } from '../../shared/components/aviso-sistema/aviso-sistema';
 import { Icon } from '../../shared/components/icon/icon';
 import { TenantLogo } from '../../shared/components/tenant-logo/tenant-logo';
 
@@ -13,7 +14,7 @@ import { TenantLogo } from '../../shared/components/tenant-logo/tenant-logo';
  */
 @Component({
   selector: 'app-auth-layout',
-  imports: [RouterOutlet, TenantLogo, Icon],
+  imports: [RouterOutlet, TenantLogo, Icon, AvisoSistema],
   templateUrl: './auth-layout.html',
   styleUrl: './auth-layout.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

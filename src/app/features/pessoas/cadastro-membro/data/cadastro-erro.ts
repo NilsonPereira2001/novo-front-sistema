@@ -64,7 +64,7 @@ export function toCadastroErro(error: unknown): CadastroErro {
 export function mensagemAmigavel(body: unknown): string | null {
   // Com responseType 'text', um corpo JSON ({"error": "..."}) chega como string.
   const obj = typeof body === 'string' && body.trim().startsWith('{') ? lerJson(body) : body;
-  const texto = typeof obj === 'string' ? obj : isRecord(obj) ? readString(obj, ['message', 'error']) : null;
+  const texto = typeof obj === 'string' ? obj : isRecord(obj) ? readString(obj, ['message', 'error', 'mensagem']) : null;
   if (!texto) {
     return null;
   }
