@@ -111,6 +111,13 @@ export const NAVIGATION: readonly NavGroup[] = [
         available: true,
       },
       {
+        label: 'Planos de saúde',
+        path: 'planos-saude',
+        icon: 'shield',
+        description: 'Planos conveniados, produtos por faixa etária e vidas',
+        available: true,
+      },
+      {
         label: 'Empresas conveniadas',
         path: 'conveniadas/empresas',
         icon: 'building',

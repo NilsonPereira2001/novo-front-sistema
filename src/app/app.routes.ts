@@ -308,6 +308,26 @@ export const routes: Routes = [
         loadComponent: () => import('./features/financas/resultado/resultado-financas').then((m) => m.ResultadoFinancasPage),
       },
       {
+        path: 'planos-saude',
+        title: pageTitle('Planos de saúde'),
+        loadComponent: () => import('./features/planos-saude/planos-lista').then((m) => m.PlanosListaPage),
+      },
+      {
+        path: 'planos-saude/novo',
+        title: pageTitle('Novo plano de saúde'),
+        loadComponent: () => import('./features/planos-saude/plano-form').then((m) => m.PlanoFormPage),
+      },
+      {
+        path: 'planos-saude/:id',
+        title: pageTitle('Plano de saúde'),
+        loadComponent: () => import('./features/planos-saude/plano-detalhe').then((m) => m.PlanoDetalhePage),
+      },
+      {
+        path: 'planos-saude/:id/editar',
+        title: pageTitle('Editar plano de saúde'),
+        loadComponent: () => import('./features/planos-saude/plano-form').then((m) => m.PlanoFormPage),
+      },
+      {
         path: 'conveniadas/empresas',
         title: pageTitle('Empresas conveniadas'),
         loadComponent: () => import('./features/conveniadas/empresas/empresas-lista').then((m) => m.EmpresasConveniadasPage),

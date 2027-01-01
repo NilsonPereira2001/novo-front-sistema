@@ -1,0 +1,109 @@
+<a class="link-button back-link" [routerLink]="editando() ? ['/planos-saude', id()] : ['/planos-saude']"><app-icon name="arrow-left" /> {{ editando() ? 'Plano' : 'Planos de saúde' }}</a>
+
+<header class="page-header">
+  <div class="page-header__text">
+    <p class="page-eyebrow">Planos de saúde</p>
+    <h1 class="page-title">{{ editando() ? 'Editar plano' : 'Novo plano de saúde' }}</h1>
+  </div>
+</header>
+
+@let e = estado();
+@if (e.status === 'error') {
+  <section class="card"><app-load-error [kind]="e.kind" (retry)="recarregar()" /></section>
+} @else if (e.status === 'loading') {
+  <section class="card"><div class="lista-carregando" aria-busy="true">Carregando…</div></section>
+} @else {
+  <form class="form" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+    <section class="card bloco" aria-labelledby="sec-cob">
+      <h2 class="bloco__titulo" id="sec-cob">Como o {{ termos.membroMin }} paga <span class="field__req" aria-hidden="true">*</span></h2>
+      <div class="radios" role="radiogroup" aria-labelledby="sec-cob">
+        @for (c of cobrancas; track c.key) {
+          <label class="radio" [class.is-active]="cobranca() === c.key">
+            <input type="radio" formControlName="cobranca" [value]="c.key" />
+            <div><strong>{{ c.nome }}</strong><span>{{ c.descricao }}</span></div>
+          </label>
+        }
+      </div>
+      @if (problema('cobranca'); as m) { <p class="field__error">{{ m }}</p> }
+      @if (cobrancaOriginal() && cobranca() && cobranca() !== cobrancaOriginal()) {
+        <app-alert tone="warning">
+          @if (cobranca() === 'DIRETO') { A partir do próximo lançamento do mês, o plano deixa de ser descontado dos {{ termos.membrosMin }}. }
+          @else { A partir do próximo lançamento do mês, as vidas ativas deste plano passam a ser descontadas dos {{ termos.membrosMin }}. }
+        </app-alert>
+      }
+    </section>
+
+    <section class="card bloco" aria-labelledby="sec-emp">
+      <h2 class="bloco__titulo" id="sec-emp">Operadora ou administradora</h2>
+      <div class="form-grid">
+        <div class="field span-3">
+          <label class="field__label" for="p-tipo">Tipo</label>
+          <select id="p-tipo" class="field__select" formControlName="tipoEmpresa">
+            <option value="OPERADORA">Operadora</option>
+            <option value="ADMINISTRADORA">Administradora de benefícios</option>
+          </select>
+        </div>
+        <div class="field span-5" [class.field--invalid]="problema('nome')">
+          <label class="field__label" for="p-nome">Razão social <span class="field__req" aria-hidden="true">*</span></label>
+          <input id="p-nome" class="field__input" formControlName="nome" maxlength="200" (input)="maiusculas('nome', $event)" [attr.aria-invalid]="problema('nome') ? 'true' : null" aria-describedby="p-nome-e" />
+          @if (problema('nome'); as m) { <p class="field__error" id="p-nome-e">{{ m }}</p> }
+        </div>
+        <div class="field span-4">
+          <label class="field__label" for="p-fant">Nome do plano / fantasia</label>
+          <input id="p-fant" class="field__input" formControlName="nomeFantasia" maxlength="200" (input)="maiusculas('nomeFantasia', $event)" />
+        </div>
+        <div class="field span-4" [class.field--invalid]="problema('cnpj')">
+          <label class="field__label" for="p-cnpj">CNPJ</label>
+          <input id="p-cnpj" class="field__input" formControlName="cnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" (input)="mascararCnpj($event)" [attr.aria-invalid]="problema('cnpj') ? 'true' : null" aria-describedby="p-cnpj-e" />
+          @if (problema('cnpj'); as m) { <p class="field__error" id="p-cnpj-e">{{ m }}</p> }
+        </div>
+        <div class="field span-3">
+          <label class="field__label" for="p-ans">Registro ANS</label>
+          <input id="p-ans" class="field__input" formControlName="ans" inputmode="numeric" maxlength="10" />
+        </div>
+        @if (cobranca() === 'DESCONTO') {
+          <div class="field span-3">
+            <label class="field__label" for="p-dia">Vencimento do boleto</label>
+            <select id="p-dia" class="field__select" formControlName="diaVencimento">
+              @for (d of dias; track d) { <option [ngValue]="d">Dia {{ d }}</option> }
+            </select>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="card bloco" aria-labelledby="sec-cont">
+      <h2 class="bloco__titulo" id="sec-cont">Contato</h2>
+      <div class="form-grid">
+        <div class="field span-4">
+          <label class="field__label" for="p-contato">Nome do contato</label>
+          <input id="p-contato" class="field__input" formControlName="nomeContato" maxlength="150" (input)="maiusculas('nomeContato', $event)" />
+        </div>
+        <div class="field span-3">
+          <label class="field__label" for="p-tel">Telefone</label>
+          <input id="p-tel" class="field__input" formControlName="telefone" inputmode="tel" maxlength="20" />
+        </div>
+        <div class="field span-5">
+          <label class="field__label" for="p-email">E-mail</label>
+          <input id="p-email" class="field__input" type="email" formControlName="email" maxlength="150" />
+        </div>
+        <div class="field span-6">
+          <label class="field__label" for="p-site">Site</label>
+          <input id="p-site" class="field__input" type="url" formControlName="site" maxlength="200" placeholder="https://" />
+        </div>
+        <div class="field span-12">
+          <label class="field__label" for="p-obs">Observações</label>
+          <textarea id="p-obs" class="field__input area" rows="3" maxlength="1000" formControlName="observacao"></textarea>
+        </div>
+      </div>
+    </section>
+
+    @if (erro(); as m) { <app-alert tone="danger">{{ m }}</app-alert> }
+    <div class="form-actions">
+      <a class="btn btn--secondary" [routerLink]="editando() ? ['/planos-saude', id()] : ['/planos-saude']">Cancelar</a>
+      <button type="submit" class="btn btn--primary" [disabled]="enviando()">
+        @if (enviando()) { <span class="spinner" aria-hidden="true"></span> Salvando… } @else { {{ editando() ? 'Salvar alterações' : 'Cadastrar plano' }} }
+      </button>
+    </div>
+  </form>
+}

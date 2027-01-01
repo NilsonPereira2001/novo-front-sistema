@@ -1,0 +1,182 @@
+@if (aviso(); as a) { <app-alert tone="success">{{ a }}</app-alert> }
+@if (erro() && !acao()) { <app-alert tone="danger">{{ erro() }}</app-alert> }
+
+<section class="card table-card">
+  <div class="toolbar">
+    <div class="filtros">
+      <app-search-field class="busca" label="Buscar vida" placeholder="Nome ou nº da carteirinha" [value]="filtro()" (valueChange)="filtrar('filtro', $event)" (clear)="filtrar('filtro', '')" />
+      <div class="field">
+        <label class="field__label" for="vd-sit">Situação</label>
+        <select id="vd-sit" class="field__select" [value]="ativas()" (change)="filtrar('ativas', valor($event))">
+          <option value="true">Ativas</option>
+          <option value="false">Excluídas</option>
+          <option value="">Todas</option>
+        </select>
+      </div>
+      @if (plano().produtosLista.length > 1) {
+        <div class="field">
+          <label class="field__label" for="vd-prod">Produto</label>
+          <select id="vd-prod" class="field__select" (change)="filtrar('produto', valor($event))">
+            <option value="">Todos</option>
+            @for (p of plano().produtosLista; track p.id) { <option [value]="p.id">{{ p.nome }}</option> }
+          </select>
+        </div>
+      }
+    </div>
+    <button type="button" class="btn btn--primary btn--sm" (click)="abrir('aderir')" [disabled]="!plano().ativo || produtosAtivos().length === 0"><app-icon name="user-plus" /> Incluir vida</button>
+  </div>
+  @if (produtosAtivos().length === 0) { <p class="nota" style="padding: 0 var(--space-5) var(--space-4)">Cadastre um produto ativo antes de incluir vidas.</p> }
+
+  @let e = estado();
+  @if (e.status === 'error') {
+    <app-load-error [kind]="e.kind" (retry)="recarregar()" />
+  } @else if (e.status === 'loading') {
+    <div class="lista-carregando" aria-busy="true">Carregando vidas…</div>
+  } @else if (e.data.itens.length === 0) {
+    <div class="state">
+      <span class="state__icon"><app-icon name="users" /></span>
+      <p class="state__title">Nenhuma vida</p>
+      <p class="state__text">Inclua os {{ termos.membrosMin }} e dependentes que têm este plano.</p>
+    </div>
+  } @else {
+    <div class="table-scroll">
+      <table class="data-table">
+        <caption class="sr-only">Vidas do plano</caption>
+        <thead>
+          <tr>
+            <th scope="col">Beneficiário</th>
+            <th scope="col">Vínculo</th>
+            <th scope="col">Produto</th>
+            <th scope="col" class="num">Idade</th>
+            <th scope="col" class="num">Valor atual</th>
+            <th scope="col">Período</th>
+            <th scope="col"><span class="sr-only">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (v of e.data.itens; track v.id) {
+            <tr>
+              <td>
+                @if (v.idPessoaTitular && v.vinculo === 'TITULAR') { <a class="cell-strong" [routerLink]="['/pessoas', v.idPessoaTitular]">{{ v.nome }}</a> } @else { <span class="cell-strong">{{ v.nome }}</span> }
+                <span class="sub">{{ v.cpf ?? 'sem CPF' }}@if (v.numeroCarteira) { · carteira {{ v.numeroCarteira }} }</span>
+              </td>
+              <td>
+                {{ v.vinculo === 'TITULAR' ? 'Titular' : 'Dependente' }}
+                @if (v.vinculo === 'DEPENDENTE') { <span class="sub">{{ v.parentesco ?? '' }} de {{ v.titular }}</span> }
+              </td>
+              <td>{{ v.produto }}</td>
+              <td class="num">{{ v.idade ?? '—' }}</td>
+              <td class="num">
+                @if (v.valorAtual !== null) { {{ v.valorAtual | currency: 'BRL' }} }
+                @else { <span class="sub">sem faixa ou sem nascimento</span> }
+              </td>
+              <td>
+                desde {{ (data(v.desde) | date: 'dd/MM/yyyy') ?? '—' }}
+                @if (!v.ativo) { <span class="sub">excluída em {{ data(v.ate) | date: 'dd/MM/yyyy' }}@if (v.motivoExclusao) { · {{ v.motivoExclusao }} }</span> }
+              </td>
+              <td class="acoes">
+                @if (v.ativo) {
+                  <button type="button" class="btn btn--secondary btn--sm" (click)="abrir('alterar', v)">Alterar</button>
+                  <button type="button" class="btn btn--secondary btn--sm" (click)="abrir('excluir', v)">Excluir</button>
+                } @else {
+                  <button type="button" class="btn btn--secondary btn--sm" (click)="reativar(v)" [disabled]="enviando()">Reativar</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="pagina()" [size]="tamanho()" [sizeOptions]="tamanhos" (sizeChange)="tamanho.set($event); pagina.set(0)" [total]="e.data.total" [totalPages]="totalPaginas()" itemLabel="vidas" (pageChange)="pagina.set($event)" />
+  }
+</section>
+
+<app-dialog [open]="acao() !== null" [titulo]="acao() === 'aderir' ? 'Incluir vida no plano' : acao() === 'excluir' ? 'Excluir do plano' : 'Alterar vida'" (closed)="fechar()">
+  <div class="form">
+    @switch (acao()) {
+      @case ('aderir') {
+        <p class="nota">Procure o {{ termos.membroMin }} pelo nome ou CPF: aparecem ele e os dependentes ativos.</p>
+        <app-search-field label="Buscar" placeholder="Nome ou CPF (mín. 3 caracteres)" [value]="busca()" (valueChange)="busca.set($event); escolhida.set(null)" (clear)="busca.set(''); escolhida.set(null)" />
+        @let c = candidatos();
+        @if (busca().trim().length >= 3) {
+          @if (c.status === 'loading') { <p class="nota" aria-busy="true">Procurando…</p> }
+          @else if (c.status === 'error') { <app-alert tone="danger">Não foi possível buscar agora.</app-alert> }
+          @else if (c.data.length === 0) { <p class="nota">Ninguém encontrado.</p> }
+          @else {
+            <ul class="escolha" role="listbox" aria-label="Resultados">
+              @for (p of c.data; track chave(p)) {
+                <li>
+                  <button type="button" role="option" [class.is-active]="escolhida() && chave(escolhida()!) === chave(p)" [attr.aria-selected]="escolhida() && chave(escolhida()!) === chave(p)" (click)="escolhida.set(p)">
+                    <span>
+                      <strong>{{ p.nome }}</strong>
+                      <span class="sub">{{ p.vinculo === 'TITULAR' ? 'Titular' : 'Dependente' + (p.parentesco ? ' · ' + p.parentesco : '') }} · {{ p.idade !== null ? p.idade + ' anos' : 'sem nascimento' }} · {{ p.cpf ?? 'sem CPF' }}</span>
+                    </span>
+                    <span class="status" [attr.data-tone]="tom(p.situacao)"><span class="status__dot"></span>{{ p.situacao ?? '—' }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        }
+        <div class="grade-2c">
+          <div class="field">
+            <label class="field__label" for="ad-prod">Produto</label>
+            <select id="ad-prod" class="field__select" (change)="produtoAdesao.set(+valor($event) || null)">
+              <option value="" [selected]="!produtoAdesao()">— Escolha —</option>
+              @for (p of produtosAtivos(); track p.id) { <option [value]="p.id" [selected]="produtoAdesao() === p.id">{{ p.nome }}</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="ad-data">Desde</label>
+            <input id="ad-data" class="field__input" type="date" [value]="dataInclusao()" (input)="dataInclusao.set(valor($event))" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="ad-cart">Nº da carteirinha</label>
+            <input id="ad-cart" class="field__input" maxlength="40" [value]="carteiraNova()" (input)="carteiraNova.set(valor($event).toUpperCase())" />
+          </div>
+          <div class="field">
+            <span class="field__label">Valor pela faixa</span>
+            <p class="tile__valor" style="margin: 0">{{ valorPrevisto() !== null ? (valorPrevisto() | currency: 'BRL') : '—' }}</p>
+          </div>
+        </div>
+        @if (escolhida() && produtoAdesao() && valorPrevisto() === null) { <app-alert tone="warning">Sem valor para esta idade: confira a data de nascimento ou as faixas do produto.</app-alert> }
+      }
+      @case ('excluir') {
+        @if (alvo(); as v) {
+          <p class="nota">Excluir <strong>{{ v.nome }}</strong> de {{ v.produto }}? @if (plano().cobranca === 'DESCONTO') { Deixa de ser descontado a partir do próximo lançamento. }</p>
+        }
+        <div class="field">
+          <label class="field__label" for="ex-data">Data da exclusão</label>
+          <input id="ex-data" class="field__input" type="date" [value]="dataExclusao()" (input)="dataExclusao.set(valor($event))" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="ex-mot">Motivo</label>
+          <input id="ex-mot" class="field__input" maxlength="300" [value]="motivo()" (input)="motivo.set(valor($event))" />
+        </div>
+      }
+      @case ('alterar') {
+        @if (alvo(); as v) {
+          <p class="nota">{{ v.nome }}</p>
+          <div class="field">
+            <label class="field__label" for="al-prod">Produto</label>
+            <select id="al-prod" class="field__select" (change)="produtoNovo.set(+valor($event) || null)">
+              @for (p of produtosAtivos(); track p.id) { <option [value]="p.id" [selected]="produtoNovo() === p.id">{{ p.nome }}</option> }
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="al-cart">Nº da carteirinha</label>
+            <input id="al-cart" class="field__input" maxlength="40" [value]="carteira()" (input)="carteira.set(valor($event).toUpperCase())" />
+          </div>
+        }
+      }
+    }
+    @if (erro(); as m) { <app-alert tone="danger">{{ m }}</app-alert> }
+  </div>
+  <div dialog-actions>
+    <button type="button" class="btn btn--secondary btn--sm" (click)="fechar()" [disabled]="enviando()">Cancelar</button>
+    <button type="button" class="btn btn--sm" [class.btn--primary]="acao() !== 'excluir'" [class.btn--danger]="acao() === 'excluir'" (click)="confirmar()" [disabled]="enviando() || (acao() === 'aderir' && !escolhida())">
+      @if (enviando()) { <span class="spinner" aria-hidden="true"></span> }
+      {{ acao() === 'aderir' ? 'Incluir' : acao() === 'excluir' ? 'Excluir' : 'Salvar' }}
+    </button>
+  </div>
+</app-dialog>

@@ -1,0 +1,117 @@
+<a class="link-button back-link" routerLink="/planos-saude"><app-icon name="arrow-left" /> Planos de saúde</a>
+
+@let e = estado();
+@if (e.status === 'error') {
+  <section class="card"><app-load-error [kind]="e.kind" (retry)="recarregar()" /></section>
+} @else if (e.status === 'loading') {
+  <section class="card"><div class="lista-carregando" aria-busy="true">Carregando plano…</div></section>
+} @else {
+  @let p = e.data;
+  <header class="page-header">
+    <div class="page-header__text">
+      <p class="page-eyebrow">{{ p.tipoEmpresa === 'ADMINISTRADORA' ? 'Administradora' : 'Operadora' }}@if (p.ans) { · ANS {{ p.ans }} }@if (p.cnpj) { · CNPJ {{ cnpj(p.cnpj) }} }</p>
+      <h1 class="page-title">{{ nome(p) }}</h1>
+      <p class="page-subtitle selos">
+        <span class="selo" [class.selo--desconto]="p.cobranca === 'DESCONTO'" [class.selo--direto]="p.cobranca === 'DIRETO'">{{ rotulo(p.cobranca) }}</span>
+        <span class="status" [attr.data-tone]="p.ativo ? 'success' : 'neutral'"><span class="status__dot"></span>{{ p.ativo ? 'Ativo' : 'Inativo' }}</span>
+      </p>
+    </div>
+    <div class="page-header__actions">
+      <a class="btn btn--secondary" [routerLink]="['/planos-saude', p.id, 'editar']"><app-icon name="pencil" /> Editar</a>
+      <button type="button" class="btn btn--secondary" (click)="alternarSituacao(p)" [disabled]="enviando()">{{ p.ativo ? 'Inativar' : 'Reativar' }}</button>
+    </div>
+  </header>
+
+  @if (aviso(); as a) { <app-alert tone="success">{{ a }}</app-alert> }
+  @if (erro(); as m) { <app-alert tone="danger">{{ m }}</app-alert> }
+
+  <section class="tiles" aria-label="Resumo">
+    <article class="tile card"><p class="tile__rotulo">Vidas ativas</p><p class="tile__valor">{{ p.vidas }}</p><p class="tile__sub">titulares e dependentes</p></article>
+    <article class="tile card">
+      <p class="tile__rotulo">Valor mensal</p><p class="tile__valor">{{ p.valorMensal | currency: 'BRL' }}</p>
+      <p class="tile__sub">{{ p.cobranca === 'DESCONTO' ? 'descontado dos ' + termos.membrosMin + ' · boleto pago pela associação' : 'pago pelos ' + termos.membrosMin + ' direto ao plano' }}</p>
+    </article>
+    <article class="tile card"><p class="tile__rotulo">Produtos</p><p class="tile__valor">{{ p.produtosLista.length }}</p><p class="tile__sub">@if (p.cobranca === 'DESCONTO') { boleto vence dia {{ p.diaVencimento ?? 10 }} } @else { valores por faixa etária }</p></article>
+  </section>
+
+  <div class="segmented" role="tablist" aria-label="Seções do plano">
+    <button type="button" role="tab" class="segmented__item" [class.is-active]="aba() === 'produtos'" [attr.aria-selected]="aba() === 'produtos'" (click)="aba.set('produtos')">Produtos e valores</button>
+    <button type="button" role="tab" class="segmented__item" [class.is-active]="aba() === 'vidas'" [attr.aria-selected]="aba() === 'vidas'" (click)="aba.set('vidas')">Vidas</button>
+    @if (p.cobranca === 'DESCONTO') {
+      <button type="button" role="tab" class="segmented__item" [class.is-active]="aba() === 'conferencia'" [attr.aria-selected]="aba() === 'conferencia'" (click)="aba.set('conferencia')">Conferência do boleto</button>
+    }
+    <button type="button" role="tab" class="segmented__item" [class.is-active]="aba() === 'dados'" [attr.aria-selected]="aba() === 'dados'" (click)="aba.set('dados')">Dados</button>
+  </div>
+
+  @switch (aba()) {
+    @case ('produtos') {
+      <div class="toolbar-inline">
+        <p class="nota">Cada produto tem a própria tabela de valores por faixa etária. @if (p.cobranca === 'DESCONTO') { O valor da faixa entra no lançamento mensal de cada {{ termos.membroMin }}. }</p>
+        <button type="button" class="btn btn--primary btn--sm" (click)="abrirProduto(null)"><app-icon name="plus" /> Novo produto</button>
+      </div>
+      @if (p.produtosLista.length === 0) {
+        <section class="card">
+          <div class="state">
+            <span class="state__icon"><app-icon name="file-text" /></span>
+            <p class="state__title">Nenhum produto</p>
+            <p class="state__text">Cadastre os produtos (ex.: enfermaria, apartamento) com os valores por faixa etária.</p>
+          </div>
+        </section>
+      } @else {
+        <div class="produtos">
+          @for (pr of p.produtosLista; track pr.id) {
+            @let mm = menorMaior(pr);
+            <article class="card produto" [class.produto--inativo]="!pr.ativo">
+              <div class="produto__topo">
+                <div>
+                  <h2 class="produto__nome">{{ pr.nome }}</h2>
+                  <p class="produto__info">
+                    {{ detalhes(pr) }}
+                    @if (pr.coparticipacao) { · com coparticipação }
+                    @if (pr.registroAns) { · ANS {{ pr.registroAns }} }
+                  </p>
+                </div>
+                <span class="status" [attr.data-tone]="pr.ativo ? 'success' : 'neutral'"><span class="status__dot"></span>{{ pr.ativo ? pr.vidas + (pr.vidas === 1 ? ' vida' : ' vidas') : 'Inativo' }}</span>
+              </div>
+              @if (mm) { <p class="nota">De {{ mm.menor | currency: 'BRL' }} a {{ mm.maior | currency: 'BRL' }} por mês</p> }
+              <table class="faixas">
+                <caption class="sr-only">Faixas etárias de {{ pr.nome }}</caption>
+                <thead><tr><th scope="col">Idade</th><th scope="col">Valor</th></tr></thead>
+                <tbody>
+                  @for (f of pr.faixas; track f.idadeMinima) { <tr><td>{{ faixa(f) }}</td><td>{{ f.valor | currency: 'BRL' }}</td></tr> }
+                </tbody>
+              </table>
+              <div class="produto__acoes">
+                <button type="button" class="btn btn--secondary btn--sm" (click)="abrirProduto(pr)"><app-icon name="pencil" /> Editar</button>
+                <button type="button" class="btn btn--secondary btn--sm" (click)="abrirReajuste(pr)" [disabled]="pr.faixas.length === 0">Reajuste</button>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    }
+    @case ('vidas') { <app-vidas-plano [plano]="p" (mudou)="recarregar()" /> }
+    @case ('conferencia') { <app-conferencia-plano [plano]="p" /> }
+    @case ('dados') {
+      <section class="card bloco">
+        <dl class="dados">
+          <div><dt>Razão social</dt><dd>{{ p.nome }}</dd></div>
+          <div><dt>Nome do plano</dt><dd>{{ p.nomeFantasia ?? '—' }}</dd></div>
+          <div><dt>Tipo</dt><dd>{{ p.tipoEmpresa === 'ADMINISTRADORA' ? 'Administradora de benefícios' : 'Operadora' }}</dd></div>
+          <div><dt>CNPJ</dt><dd>{{ p.cnpj ? cnpj(p.cnpj) : '—' }}</dd></div>
+          <div><dt>Registro ANS</dt><dd>{{ p.ans ?? '—' }}</dd></div>
+          <div><dt>Cobrança</dt><dd>{{ rotulo(p.cobranca) }}</dd></div>
+          <div><dt>Contato</dt><dd>{{ p.nomeContato ?? '—' }}</dd></div>
+          <div><dt>Telefone</dt><dd>{{ p.telefone ?? '—' }}</dd></div>
+          <div><dt>E-mail</dt><dd>{{ p.email ?? '—' }}</dd></div>
+          <div class="dados__largo"><dt>Site</dt><dd>{{ p.site ?? '—' }}</dd></div>
+          @if (p.observacao) { <div class="dados__largo"><dt>Observações</dt><dd>{{ p.observacao }}</dd></div> }
+        </dl>
+      </section>
+    }
+  }
+
+  @if (dialogo(); as d) {
+    <app-produto-dialog [aberto]="true" [modo]="d.modo" [idPlano]="p.id" [produto]="d.produto" (fechado)="dialogo.set(null)" (salvo)="salvo($event)" />
+  }
+}
