@@ -29,6 +29,7 @@ export const PLANOS_API = {
   trocarProduto: (idVida: number) => `/planos-saude/vidas/${idVida}/produto`,
   carteira: (idVida: number) => `/planos-saude/vidas/${idVida}/carteira`,
   doAssociado: (idAssociado: number) => `/planos-saude/associado/${idAssociado}`,
+  porPessoa: (idPessoa: number) => `/planos-saude/pessoa/${idPessoa}`,
   conferencia: (id: number) => `/planos-saude/${id}/conferencia`,
   conferenciaArquivo: (id: number) => `/planos-saude/${id}/conferencia/arquivo`,
   contaPagar: (id: number) => `/planos-saude/${id}/conta-pagar`,

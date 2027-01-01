@@ -32,6 +32,7 @@ import { mensagemAmigavel } from '../cadastro-membro/data/cadastro-erro';
 import { PessoaDTO } from '../models/pessoa.dto';
 import { CarteirinhaCard } from '../carteirinha/carteirinha-card';
 import { AbaArquivos } from './abas/aba-arquivos';
+import { AbaPlanos } from './abas/aba-planos';
 import { AbaDados } from './abas/aba-dados';
 import { AbaConvenios } from './abas/aba-convenios';
 import { situacaoAssociado, tomSituacao } from '../../../shared/utils/situacao-associado';
@@ -73,6 +74,7 @@ import {
     AbaIndicacoes,
     AbaDependentes,
     AbaArquivos,
+    AbaPlanos,
     DesligarDialog,
     DocumentoDialog,
     CarteirinhaCard,

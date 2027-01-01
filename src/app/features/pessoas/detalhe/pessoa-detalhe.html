@@ -195,6 +195,9 @@
           @case ('dependentes') {
             <app-aba-dependentes [pessoaId]="d.id" [nomeTitular]="d.pessoais.nome" />
           }
+          @case ('planos') {
+            <app-aba-planos [pessoaId]="d.id" />
+          }
           @case ('arquivos') {
             <app-aba-arquivos [pessoaId]="d.id" />
           }

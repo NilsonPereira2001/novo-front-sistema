@@ -9,7 +9,7 @@ import { PerfilPessoa, TipoDocumento } from './pessoa-detalhe.model';
  * O que muda entre eles fica todo aqui: abas, documentos e ações.
  */
 
-export type AbaKey = 'dados' | 'carteira' | 'convenios' | 'indicacoes' | 'dependentes' | 'arquivos';
+export type AbaKey = 'dados' | 'carteira' | 'planos' | 'convenios' | 'indicacoes' | 'dependentes' | 'arquivos';
 
 export interface AbaConfig {
   readonly key: AbaKey;
@@ -37,6 +37,7 @@ export interface PerfilConfig {
 const ABA = {
   dados: { key: 'dados', titulo: 'Dados', icon: 'user' },
   carteira: { key: 'carteira', titulo: 'Carteira', icon: 'badge-check' },
+  planos: { key: 'planos', titulo: 'Plano de saúde', icon: 'shield' },
   convenios: { key: 'convenios', titulo: 'Convênios', icon: 'receipt' },
   indicacoes: { key: 'indicacoes', titulo: 'Indicações', icon: 'user-plus' },
   dependentes: { key: 'dependentes', titulo: 'Dependentes', icon: 'users' },
@@ -63,7 +64,7 @@ const DOC = {
 export const PERFIS: Readonly<Record<PerfilPessoa, PerfilConfig>> = {
   membro: {
     rotulo: TERMOS.membro,
-    abas: [ABA.dados, ABA.carteira, ABA.convenios, ABA.indicacoes, ABA.dependentes, ABA.arquivos],
+    abas: [ABA.dados, ABA.carteira, ABA.planos, ABA.convenios, ABA.indicacoes, ABA.dependentes, ABA.arquivos],
     documentos: [DOC.declaracao, DOC.ficha, DOC.adesao, DOC.desligamento],
     podeDesligar: true,
     desligarComMotivo: true,
@@ -77,7 +78,7 @@ export const PERFIS: Readonly<Record<PerfilPessoa, PerfilConfig>> = {
   },
   dependente: {
     rotulo: 'Dependente',
-    abas: [ABA.dados, ABA.carteira, ABA.arquivos],
+    abas: [ABA.dados, ABA.carteira, ABA.planos, ABA.arquivos],
     documentos: [DOC.fichaDependente],
     podeDesligar: true,
   },
