@@ -1,0 +1,251 @@
+<header class="page-header">
+  <div class="page-header__text">
+    <p class="page-eyebrow">Financeiro</p>
+    <h1 class="page-title">Pix Automático</h1>
+    <p class="page-subtitle">O {{ termos.membroMin }} autoriza uma vez no app do banco e a mensalidade com os convênios é debitada todo mês por Pix.</p>
+  </div>
+  <div class="page-header__actions">
+    <button type="button" class="btn btn--secondary" [disabled]="!operante() || !!ocupado()" (click)="sincronizar()"><app-icon name="refresh-cw" /> {{ ocupado() === 'sincronizar' ? 'Consultando…' : 'Consultar banco' }}</button>
+    <button type="button" class="btn btn--primary" [disabled]="!operante()" (click)="abrirNova()"><app-icon name="user-plus" /> Nova autorização</button>
+  </div>
+</header>
+
+@if (aviso(); as a) { <app-alert tone="success">{{ a }}</app-alert> }
+@if (erro(); as e) { <app-alert tone="danger">{{ e }}</app-alert> }
+
+@let p = painel();
+@if (p.status === 'error') {
+  <app-load-error [kind]="p.kind" (retry)="recarregar()" />
+} @else if (p.status === 'loading') {
+  <div class="lista-carregando" aria-busy="true">Carregando…</div>
+} @else {
+  @let d = p.data;
+  @if (!d.ativo) {
+    <app-alert tone="info" heading="Pix Automático desligado" icon="power">
+      <div class="config">
+        <p class="nota">Nada é enviado ao banco. Quando a Caixa liberar o acesso, o responsável pelo servidor preenche no arquivo <code>.env</code> do sistema e reinicia:</p>
+        <ul class="vars">
+          <li><code>PIX_ATIVO=true</code></li>
+          @for (v of d.pendencias; track v) { <li><code>{{ v }}</code></li> }
+        </ul>
+      </div>
+    </app-alert>
+  } @else if (!d.operante) {
+    <app-alert tone="warning" heading="Configuração incompleta">
+      <div class="config">
+        <p class="nota">O Pix está ligado, mas faltam estes dados no <code>.env</code>:</p>
+        <ul class="vars">@for (v of d.pendencias; track v) { <li><code>{{ v }}</code></li> }</ul>
+      </div>
+    </app-alert>
+  } @else {
+    <section class="card bloco pendencia">
+      <div>
+        <p class="bloco__titulo">Conectado ao banco</p>
+        <p class="nota">Vencimento no dia {{ d.diaVencimento }} · {{ d.retentativa === 'PERMITE_3R_7D' ? 'com novas tentativas em até 7 dias' : 'sem novas tentativas' }} ·
+          {{ d.webhook ? 'confirmações automáticas prontas (registre o endereço no banco se ainda não fez)' : 'sem webhook: o sistema consulta o banco a cada 30 minutos' }}</p>
+      </div>
+      <div class="form-actions">
+        @if (d.webhook) { <button type="button" class="btn btn--secondary btn--sm" (click)="urlBase.set(''); erroDialogo.set(null); webhookAberto.set(true)">Registrar webhook</button> }
+        <button type="button" class="btn btn--secondary btn--sm" [disabled]="!!ocupado()" (click)="erroDialogo.set(null); confirmacao.set({ tipo: 'gerar' })">Gerar cobranças do mês</button>
+      </div>
+    </section>
+  }
+
+  <div class="tiles tiles--4">
+    <div class="card tile">
+      <p class="tile__rotulo">Autorizados</p>
+      <p class="tile__valor">{{ contar(d, 'rec', ['APROVADA']) }}</p>
+      <p class="tile__sub">{{ termos.membrosMin }} com débito por Pix</p>
+    </div>
+    <div class="card tile">
+      <p class="tile__rotulo">Aguardando o {{ termos.membroMin }}</p>
+      <p class="tile__valor">{{ contar(d, 'rec', ['CRIADA']) }}</p>
+      <p class="tile__sub">QR Code enviado, ainda sem autorização</p>
+    </div>
+    <div class="card tile">
+      <p class="tile__rotulo">Recebido no ciclo</p>
+      <p class="tile__valor">{{ d.valorPago | currency: 'BRL' }}</p>
+      <p class="tile__sub">{{ contar(d, 'cob', ['CONCLUIDA']) }} cobrança(s) paga(s){{ d.nsaCiclo ? ' · lançamento ' + d.nsaCiclo : '' }}</p>
+    </div>
+    <div class="card tile">
+      <p class="tile__rotulo">A receber no ciclo</p>
+      <p class="tile__valor">{{ d.valorAberto | currency: 'BRL' }}</p>
+      <p class="tile__sub">{{ contar(d, 'cob', ['AGUARDANDO_ENVIO', 'CRIADA', 'ATIVA']) }} em aberto · {{ contar(d, 'cob', ['REJEITADA', 'ERRO']) }} com problema</p>
+    </div>
+  </div>
+}
+
+<section class="card table-card">
+  <div class="toolbar">
+    <div class="segmented" role="tablist" aria-label="Lista">
+      <button type="button" role="tab" class="segmented__item" [class.is-active]="aba() === 'recorrencias'" [attr.aria-selected]="aba() === 'recorrencias'" (click)="trocarAba('recorrencias')">Autorizações</button>
+      <button type="button" role="tab" class="segmented__item" [class.is-active]="aba() === 'cobrancas'" [attr.aria-selected]="aba() === 'cobrancas'" (click)="trocarAba('cobrancas')">Cobranças</button>
+    </div>
+    <div class="filtros">
+      <app-search-field class="busca" [label]="'Buscar ' + termos.membroMin" placeholder="Nome ou CPF" [value]="filtro()" (valueChange)="mudar('filtro', $event)" (clear)="mudar('filtro', '')" />
+      <div class="field">
+        <label class="field__label" for="pix-st">Situação</label>
+        <select id="pix-st" class="field__select" [value]="status()" (change)="mudar('status', valor($event))">
+          <option value="">Todas</option>
+          @for (s of aba() === 'recorrencias' ? statusRec : statusCob; track s.key) { <option [value]="s.key">{{ s.nome }}</option> }
+        </select>
+      </div>
+    </div>
+  </div>
+
+  @let l = lista();
+  @if (l.status === 'error') {
+    <app-load-error [kind]="l.kind" (retry)="recarregar()" />
+  } @else if (l.status === 'loading') {
+    <div class="lista-carregando" aria-busy="true">Carregando…</div>
+  } @else if (l.data.itens.length === 0) {
+    <div class="state">
+      <span class="state__icon"><app-icon name="inbox" /></span>
+      <p class="state__title">{{ filtro() || status() ? 'Nada encontrado' : (l.data.aba === 'recorrencias' ? 'Nenhuma autorização' : 'Nenhuma cobrança') }}</p>
+      <p class="state__text">{{ l.data.aba === 'recorrencias' ? 'Crie uma autorização e mande o QR Code ou o código copia e cola para o ' + termos.membroMin + '.' : 'As cobranças são criadas ao gerar o lançamento do mês para quem autorizou.' }}</p>
+    </div>
+  } @else {
+    <div class="table-scroll">
+      @if (l.data.aba === 'recorrencias') {
+        <table class="data-table">
+          <caption class="sr-only">Autorizações de Pix Automático</caption>
+          <thead><tr><th scope="col">{{ termos.membro }}</th><th scope="col">Contrato</th><th scope="col">Início</th><th scope="col">Situação</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
+          <tbody>
+            @for (r of l.data.itens; track r.id) {
+              @let s = selo('recorrencias', r.status);
+              <tr>
+                <td>
+                  @if (r.idPessoa) { <a class="cell-strong link-plain" [routerLink]="['/pessoas', r.idPessoa]">{{ r.nome }}</a> } @else { <span class="cell-strong">{{ r.nome }}</span> }
+                  <span class="sub">{{ r.cpf ?? 'CPF —' }}</span>
+                </td>
+                <td>{{ r.contrato ?? '—' }}</td>
+                <td>{{ data(r.dataInicial) }}</td>
+                <td>
+                  <span class="status" [attr.data-tone]="s.tom"><span class="status__dot"></span>{{ s.nome }}</span>
+                  @if (r.mensagem) { <span class="mensagem">{{ r.mensagem }}</span> }
+                </td>
+                <td class="acoes">
+                  @if (r.status === 'CRIADA') { <button type="button" class="btn btn--secondary btn--sm" (click)="verQr(r)">QR Code</button> }
+                  @if (r.idRec && (r.status === 'CRIADA' || r.status === 'APROVADA')) {
+                    <button type="button" class="btn btn--secondary btn--sm" [disabled]="!operante() || !!ocupado()" (click)="atualizar('recorrencias', r.id)" [attr.aria-label]="'Consultar no banco a autorização de ' + r.nome"><app-icon name="refresh-cw" /></button>
+                  }
+                  @if (r.status === 'CRIADA' || r.status === 'APROVADA' || r.status === 'ERRO') {
+                    <button type="button" class="btn btn--secondary btn--sm" (click)="erroDialogo.set(null); confirmacao.set({ tipo: 'cancelar-rec', alvo: r })">Cancelar</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <table class="data-table">
+          <caption class="sr-only">Cobranças de Pix Automático</caption>
+          <thead><tr><th scope="col">{{ termos.membro }}</th><th scope="col">Vencimento</th><th scope="col" class="num">Valor</th><th scope="col">Situação</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
+          <tbody>
+            @for (c of l.data.itens; track c.id) {
+              @let s = selo('cobrancas', c.status);
+              <tr>
+                <td>
+                  @if (c.idPessoa) { <a class="cell-strong link-plain" [routerLink]="['/pessoas', c.idPessoa]">{{ c.nome }}</a> } @else { <span class="cell-strong">{{ c.nome }}</span> }
+                  <span class="sub">{{ c.cpf ?? 'CPF —' }}{{ c.nsa ? ' · lançamento ' + c.nsa : '' }}</span>
+                </td>
+                <td>{{ data(c.dataVencimento) }}@if (c.dataPagamento) { <span class="sub">pago em {{ data(c.dataPagamento) }}</span> }</td>
+                <td class="num">{{ c.valor | currency: 'BRL' }}<span class="sub">{{ c.debitos }} débito(s)</span></td>
+                <td>
+                  <span class="status" [attr.data-tone]="s.tom"><span class="status__dot"></span>{{ s.nome }}</span>
+                  @if (c.mensagem) { <span class="mensagem">{{ c.mensagem }}</span> }
+                </td>
+                <td class="acoes">
+                  @if (c.status === 'ATIVA' || c.status === 'CRIADA' || c.status === 'ERRO') {
+                    <button type="button" class="btn btn--secondary btn--sm" [disabled]="!operante() || !!ocupado()" (click)="atualizar('cobrancas', c.id)" [attr.aria-label]="c.status === 'ERRO' ? 'Reenviar cobrança de ' + c.nome : 'Consultar no banco a cobrança de ' + c.nome"><app-icon name="refresh-cw" /></button>
+                  }
+                  @if (c.status === 'AGUARDANDO_ENVIO' || c.status === 'ATIVA' || c.status === 'CRIADA' || c.status === 'ERRO') {
+                    <button type="button" class="btn btn--secondary btn--sm" (click)="erroDialogo.set(null); confirmacao.set({ tipo: 'cancelar-cob', alvo: c })">Cancelar</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+    <app-pagination [page]="pagina()" [size]="tamanho()" [sizeOptions]="tamanhos" (sizeChange)="tamanho.set($event); pagina.set(0)" [total]="l.data.total" [totalPages]="totalPaginas()" [itemLabel]="aba() === 'recorrencias' ? 'autorizações' : 'cobranças'" (pageChange)="pagina.set($event)" />
+  }
+</section>
+
+<app-dialog [open]="novaAberta()" titulo="Nova autorização de Pix Automático" (closed)="!ocupado() && novaAberta.set(false)">
+  <div class="form">
+    <p class="nota">Escolha o {{ termos.membroMin }}. O sistema cria a autorização no banco e mostra o QR Code e o código copia e cola para ele autorizar no app do banco dele.</p>
+    <app-search-field [label]="'Buscar ' + termos.membroMin" placeholder="Nome ou CPF (mínimo 3 caracteres)" [value]="busca()" (valueChange)="buscar($event)" (clear)="buscar('')" />
+    @if (buscando()) { <p class="nota" aria-live="polite">Buscando…</p> }
+    @if (candidatos(); as lista) {
+      @if (lista.length === 0) { <p class="nota">Nenhum {{ termos.membroMin }} ativo encontrado.</p> }
+      @else {
+        <ul class="escolha" role="listbox" [attr.aria-label]="termos.membros">
+          @for (c of lista; track c.idAssociado) {
+            <li>
+              <button type="button" role="option" [class.is-active]="escolhido()?.idAssociado === c.idAssociado" [attr.aria-selected]="escolhido()?.idAssociado === c.idAssociado" [disabled]="!!c.recorrencia" (click)="escolhido.set(c)">
+                <span>{{ c.nome }} <small>{{ c.cpf ?? 'sem CPF' }}</small></span>
+                <small>{{ c.recorrencia === 'APROVADA' ? 'já autorizado' : c.recorrencia === 'CRIADA' ? 'aguardando autorização' : (c.formaPagamento ?? '') }}</small>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    }
+    @if (erroDialogo(); as e) { <app-alert tone="danger">{{ e }}</app-alert> }
+    <div class="form-actions">
+      <button type="button" class="btn btn--secondary" [disabled]="!!ocupado()" (click)="novaAberta.set(false)">Voltar</button>
+      <button type="button" class="btn btn--primary" [disabled]="!escolhido() || !escolhido()?.cpf || !!ocupado()" (click)="autorizar()">{{ ocupado() === 'autorizar' ? 'Criando…' : 'Criar autorização' }}</button>
+    </div>
+  </div>
+</app-dialog>
+
+<app-dialog [open]="qr() !== null" titulo="Autorização do Pix Automático" (closed)="qr.set(null)">
+  @if (qr(); as q) {
+    <div class="form">
+      <p class="nota">Envie para <strong>{{ q.rec.nome }}</strong>. Ele abre o app do banco, escolhe Pix › ler QR Code (ou Pix copia e cola) e confirma a autorização. A situação muda sozinha quando o banco confirmar.</p>
+      <div class="qr">
+        @if (q.png) { <img [src]="'data:image/png;base64,' + q.png" [alt]="'QR Code da autorização de ' + q.rec.nome" /> }
+        @else { <div class="qr__vazio">{{ q.copiaECola ? 'Gerando QR Code…' : 'O banco ainda não devolveu o QR Code. Use o botão de consultar na lista.' }}</div> }
+        @if (q.copiaECola) {
+          <label class="sr-only" for="pix-cc">Código Pix copia e cola</label>
+          <textarea id="pix-cc" class="field__input codigo" readonly [value]="q.copiaECola"></textarea>
+          <button type="button" class="btn btn--secondary btn--sm" (click)="copiar(q.copiaECola)"><app-icon [name]="copiado() ? 'check-circle' : 'clipboard-list'" /> {{ copiado() ? 'Copiado' : 'Copiar código' }}</button>
+        }
+      </div>
+    </div>
+  }
+</app-dialog>
+
+<app-dialog [open]="confirmacao() !== null" [titulo]="tituloConfirmacao()" (closed)="!ocupado() && confirmacao.set(null)">
+  @if (confirmacao(); as c) {
+    <div class="form">
+      @switch (c.tipo) {
+        @case ('cancelar-rec') { <p class="nota">A autorização de <strong>{{ c.alvo.nome }}</strong> será cancelada no banco. Os próximos meses voltam para a forma de pagamento anterior. Cobranças que já estão no banco continuam; cancele-as na aba Cobranças se precisar.</p> }
+        @case ('cancelar-cob') { <p class="nota">A cobrança de <strong>{{ c.alvo.valor | currency: 'BRL' }}</strong> de {{ c.alvo.nome }} será cancelada{{ c.alvo.status === 'AGUARDANDO_ENVIO' ? '' : ' no banco' }}. Os débitos continuam em aberto no financeiro do {{ termos.membroMin }}.</p> }
+        @case ('gerar') { <p class="nota">Cria a cobrança do lançamento aberto para cada {{ termos.membroMin }} com autorização aprovada e débitos em aberto. O envio ao banco acontece de 10 a 2 dias antes do vencimento. Isso já é feito sozinho ao gerar o lançamento do mês; use aqui para quem autorizou depois.</p> }
+      }
+      @if (erroDialogo(); as e) { <app-alert tone="danger">{{ e }}</app-alert> }
+      <div class="form-actions">
+        <button type="button" class="btn btn--secondary" [disabled]="!!ocupado()" (click)="confirmacao.set(null)">Voltar</button>
+        <button type="button" class="btn" [class.btn--danger]="c.tipo !== 'gerar'" [class.btn--primary]="c.tipo === 'gerar'" [disabled]="!!ocupado()" (click)="confirmar()">{{ ocupado() ? 'Aguarde…' : c.tipo === 'gerar' ? 'Gerar cobranças' : 'Cancelar' }}</button>
+      </div>
+    </div>
+  }
+</app-dialog>
+
+<app-dialog [open]="webhookAberto()" titulo="Registrar webhook no banco" (closed)="!ocupado() && webhookAberto.set(false)">
+  <div class="form">
+    <p class="nota">Informe o endereço público da API do sistema (o mesmo que o navegador usa). O banco passa a avisar na hora quando um {{ termos.membroMin }} autorizar ou pagar.</p>
+    <div class="field">
+      <label class="field__label" for="pix-url">Endereço público (https)</label>
+      <input id="pix-url" class="field__input" type="url" placeholder="https://api.suaassociacao.org.br" [value]="urlBase()" (input)="urlBase.set(valor($event))" />
+    </div>
+    @if (erroDialogo(); as e) { <app-alert tone="danger">{{ e }}</app-alert> }
+    <div class="form-actions">
+      <button type="button" class="btn btn--secondary" [disabled]="!!ocupado()" (click)="webhookAberto.set(false)">Voltar</button>
+      <button type="button" class="btn btn--primary" [disabled]="!!ocupado()" (click)="registrarWebhook()">{{ ocupado() === 'webhook' ? 'Registrando…' : 'Registrar' }}</button>
+    </div>
+  </div>
+</app-dialog>
