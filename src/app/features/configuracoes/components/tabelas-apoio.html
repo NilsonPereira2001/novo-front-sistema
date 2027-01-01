@@ -1,0 +1,146 @@
+@let cat = catalogo();
+@if (cat.status === 'error') {
+  <section class="card"><app-load-error [kind]="cat.kind" (retry)="recarregar()" /></section>
+} @else if (cat.status === 'loading') {
+  <section class="card"><div class="lista-carregando" aria-busy="true">Carregando tabelas…</div></section>
+} @else {
+  <div class="tabelas">
+    <nav class="card menu" aria-label="Tabelas de apoio">
+      <label class="sr-only" for="tab-escolha">Tabela</label>
+      <select id="tab-escolha" class="field__select menu__select" [value]="chave() ?? ''" (change)="escolherPorEvento($event)">
+        @for (g of grupos(); track g.key) {
+          <optgroup [label]="g.nome">
+            @for (t of g.tabelas; track t.chave) { <option [value]="t.chave">{{ t.titulo }}</option> }
+          </optgroup>
+        }
+      </select>
+      <div class="menu__lista">
+        @for (g of grupos(); track g.key) {
+          <p class="menu__grupo">{{ g.nome }}</p>
+          <ul>
+            @for (t of g.tabelas; track t.chave) {
+              <li>
+                <button type="button" class="menu__item" [class.is-active]="chave() === t.chave" [attr.aria-current]="chave() === t.chave ? 'true' : null" (click)="escolher(t.chave)">{{ t.titulo }}</button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      <p class="menu__nota">Cargos e departamentos ficam em <a routerLink="/colaboradores/cargos">Colaboradores › Cargos e departamentos</a>.</p>
+    </nav>
+
+    @if (tabela(); as t) {
+      <section class="card table-card" [attr.aria-labelledby]="'tt-' + t.chave">
+        <div class="toolbar">
+          <div class="cab">
+            <h2 class="cab__titulo" [id]="'tt-' + t.chave">{{ t.titulo }}</h2>
+            @if (t.tituloPai) { <p class="cab__sub">Cada item pertence a: {{ t.tituloPai }}</p> }
+          </div>
+          <app-search-field label="Buscar na tabela" placeholder="Nome ou sigla" [value]="busca()" (valueChange)="busca.set($event)" (clear)="busca.set('')" />
+          <button type="button" class="btn btn--primary btn--sm" (click)="abrir(null)"><app-icon name="plus" /> Incluir</button>
+        </div>
+        @if (t.aviso) { <div class="aviso-tabela"><app-alert tone="info">{{ t.aviso }}</app-alert></div> }
+        @if (aviso(); as a) { <div class="aviso-tabela"><app-alert tone="success">{{ a }}</app-alert></div> }
+
+        @let e = itens();
+        @if (e.status === 'error') {
+          <app-load-error [kind]="e.kind" (retry)="recarregar()" />
+        } @else if (e.status === 'loading') {
+          <div class="lista-carregando" aria-busy="true">Carregando itens…</div>
+        } @else if (e.data.length === 0) {
+          <div class="state">
+            <span class="state__icon"><app-icon name="inbox" /></span>
+            <p class="state__title">Nenhum item cadastrado</p>
+            <p class="state__text">Use "Incluir" para cadastrar o primeiro.</p>
+          </div>
+        } @else if (visiveis().length === 0) {
+          <div class="state">
+            <span class="state__icon"><app-icon name="search" /></span>
+            <p class="state__title">Nada encontrado</p>
+            <p class="state__text">Nenhum item com "{{ busca() }}".</p>
+          </div>
+        } @else {
+          <div class="table-scroll">
+            <table class="data-table">
+              <caption class="sr-only">{{ t.titulo }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Nome</th>
+                  @if (t.temSigla) { <th scope="col">Sigla</th> }
+                  @if (t.tituloPai) { <th scope="col">{{ t.tituloPai }}</th> }
+                  <th scope="col"><span class="sr-only">Ações</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (i of visiveis(); track i.id) {
+                  <tr>
+                    <td>
+                      <span class="cell-strong">{{ i.nome }}</span>
+                      @if (i.protegido) { <span class="tag">usado pelo sistema</span> }
+                    </td>
+                    @if (t.temSigla) { <td>{{ i.sigla ?? '—' }}</td> }
+                    @if (t.tituloPai) { <td>{{ i.nomePai ?? '—' }}</td> }
+                    <td class="acoes">
+                      <button type="button" class="icon-btn" (click)="abrir(i)" [attr.aria-label]="'Editar ' + i.nome"><app-icon name="pencil" /></button>
+                      @if (!i.protegido) {
+                        <button type="button" class="icon-btn icon-btn--danger" (click)="pedirExclusao(i)" [attr.aria-label]="'Excluir ' + i.nome"><app-icon name="trash" /></button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="rodape">{{ visiveis().length }} de {{ e.data.length }} {{ e.data.length === 1 ? 'item' : 'itens' }}</p>
+        }
+      </section>
+    }
+  </div>
+}
+
+<app-dialog [open]="editando() !== null" [titulo]="editando() === 'novo' ? 'Incluir em ' + (tabela()?.titulo ?? '') : 'Editar item'" (closed)="fechar()">
+  @if (tabela(); as t) {
+    <form id="form-item" class="form-grid" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+      <div class="field" [class.span-8]="t.temSigla" [class.span-12]="!t.temSigla">
+        <label class="field__label" for="it-nome">Nome <span class="field__req" aria-hidden="true">*</span></label>
+        <input id="it-nome" class="field__input" type="text" [maxlength]="nomeMax" formControlName="nome" (input)="maiusculas('nome', $event)" [readonly]="bloqueiaNome()" [attr.aria-describedby]="bloqueiaNome() ? 'it-nome-ajuda' : null" autocomplete="off" />
+        @if (bloqueiaNome()) { <p class="field__hint" id="it-nome-ajuda">Este nome é usado pelo sistema e não pode ser alterado.</p> }
+      </div>
+      @if (t.temSigla) {
+        <div class="field span-4">
+          <label class="field__label" for="it-sigla">Sigla</label>
+          <input id="it-sigla" class="field__input" type="text" [maxlength]="siglaMax" formControlName="sigla" (input)="maiusculas('sigla', $event)" autocomplete="off" />
+        </div>
+      }
+      @if (t.chavePai) {
+        <div class="field span-12">
+          <label class="field__label" for="it-pai">{{ t.tituloPai }} <span class="field__req" aria-hidden="true">*</span></label>
+          <select id="it-pai" class="field__select" formControlName="idPai">
+            <option [ngValue]="null">— Escolha —</option>
+            @for (p of pais(); track p.id) { <option [ngValue]="p.id">{{ p.nome }}</option> }
+          </select>
+        </div>
+      }
+    </form>
+  }
+  @if (erro()) { <app-alert tone="danger" class="erro">{{ erro() }}</app-alert> }
+  <div dialog-actions>
+    <button type="button" class="btn btn--secondary btn--sm" (click)="fechar()" [disabled]="enviando()">Cancelar</button>
+    <button type="submit" form="form-item" class="btn btn--primary btn--sm" [disabled]="enviando()">
+      @if (enviando()) { <span class="spinner" aria-hidden="true"></span> Salvando… } @else { Salvar }
+    </button>
+  </div>
+</app-dialog>
+
+<app-dialog [open]="excluindo() !== null" titulo="Excluir item" (closed)="fecharExclusao()">
+  @if (excluindo(); as i) {
+    <p class="confirma">Excluir <strong>{{ i.nome }}</strong> de {{ tabela()?.titulo }}? Só é possível excluir o que não estiver em uso em nenhum cadastro.</p>
+  }
+  @if (erroExclusao()) { <app-alert tone="danger" class="erro">{{ erroExclusao() }}</app-alert> }
+  <div dialog-actions>
+    <button type="button" class="btn btn--secondary btn--sm" (click)="fecharExclusao()" [disabled]="enviando()">Cancelar</button>
+    <button type="button" class="btn btn--danger btn--sm" (click)="confirmarExclusao()" [disabled]="enviando()">
+      @if (enviando()) { <span class="spinner" aria-hidden="true"></span> Excluindo… } @else { Excluir }
+    </button>
+  </div>
+</app-dialog>

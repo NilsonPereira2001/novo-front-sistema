@@ -37,6 +37,15 @@ describe('configuração inicial', () => {
     expect(b.systemName).toBe('Gestão de Associados');
   });
 
+  it('lê as cores da marca e descarta valores inválidos', () => {
+    const ok = lerMarca({ corPrincipal: '#157347', corEscura: '0b2a1c' })!;
+    expect(ok.corPrincipal).toBe('#157347');
+    expect(ok.corEscura).toBe('#0B2A1C');
+    const m = lerMarca({ corPrincipal: 'red', corEscura: 'url(x)' })!;
+    expect(m.corPrincipal).toBeNull();
+    expect(m.corEscura).toBeNull();
+  });
+
   it('lê a situação', () => {
     expect(lerSituacao({ situacao: 'BLOQUEADA', mensagem: 'Fale com o suporte' })).toEqual({ situacao: 'BLOQUEADA', mensagem: 'Fale com o suporte' });
     expect(lerSituacao({ situacao: 'OUTRA' })).toBeNull();

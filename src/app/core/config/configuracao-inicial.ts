@@ -3,7 +3,8 @@
  *
  * 1. `config.json` (ao lado do index.html; no Docker é gerado das variáveis de ambiente):
  *    `{ "apiUrl": "https://api.empresa.com.br" }`. Sem o arquivo, vale `environment.api.baseUrl`.
- * 2. `GET {apiUrl}/sistema/marca` → nome, sigla, logo e como chamar os membros (Associado/Afiliado).
+ * 2. `GET {apiUrl}/sistema/marca` → nome, sigla, logo, como chamar os membros (Associado/Afiliado)
+ *    e as cores escolhidas em Configurações › Aparência (aplicadas no <html> antes da primeira tela).
  * 3. `GET {apiUrl}/sistema/situacao` → ATIVA, SOMENTE_LEITURA ou BLOQUEADA.
  *
  * Os valores entram no objeto `environment` antes de qualquer módulo da aplicação ser carregado
@@ -13,6 +14,7 @@
 
 import { environment } from '../../../environments/environment';
 import { BrandingConfig } from '../../../environments/environment.model';
+import { aplicarCores, normalizarHex } from './cores-sistema';
 
 export type SituacaoSistema = 'ATIVA' | 'SOMENTE_LEITURA' | 'BLOQUEADA';
 
@@ -27,6 +29,8 @@ export interface Marca {
   readonly membro: string | null;
   readonly membros: string | null;
   readonly logo: string | null;
+  readonly corPrincipal: string | null;
+  readonly corEscura: string | null;
 }
 
 const TEMPO_LIMITE_MS = 6000;
@@ -57,6 +61,8 @@ export function lerMarca(body: unknown): Marca | null {
     membros: texto(r['membros'], 40),
     // Só caminhos do próprio backend (evita apontar a logo para outro site).
     logo: logo && logo.startsWith('/') && !logo.startsWith('//') ? logo : null,
+    corPrincipal: normalizarHex(r['corPrincipal']),
+    corEscura: normalizarHex(r['corEscura']),
   };
 }
 
@@ -108,7 +114,10 @@ export async function carregarConfiguracaoInicial(): Promise<void> {
 
   const [marca, situacao] = await Promise.all([buscarJson(`${base}/sistema/marca`), buscarJson(`${base}/sistema/situacao`)]);
   const m = lerMarca(marca);
-  if (m) env.branding = aplicarMarca(env.branding, m, base);
+  if (m) {
+    env.branding = aplicarMarca(env.branding, m, base);
+    aplicarCores({ principal: m.corPrincipal, escura: m.corEscura });
+  }
   const s = lerSituacao(situacao);
   if (s) situacaoInicial = s;
 

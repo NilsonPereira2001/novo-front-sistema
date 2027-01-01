@@ -207,6 +207,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/empresa/dados-empresa').then((m) => m.DadosEmpresaPage),
       },
       {
+        path: 'administracao/configuracoes',
+        title: pageTitle('Configurações'),
+        loadComponent: () => import('./features/configuracoes/configuracoes').then((m) => m.ConfiguracoesPage),
+      },
+      {
         path: 'administracao/usuarios',
         title: pageTitle('Usuários e permissões'),
         loadComponent: () => import('./features/usuarios/lista/usuarios-lista').then((m) => m.UsuariosLista),

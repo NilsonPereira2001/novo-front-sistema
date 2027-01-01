@@ -1,0 +1,97 @@
+@let e = estado();
+@if (e.status === 'error') {
+  <section class="card"><app-load-error [kind]="e.kind" (retry)="recarregar()" /></section>
+} @else if (e.status === 'loading') {
+  <section class="card"><div class="lista-carregando" aria-busy="true">Carregando cores…</div></section>
+} @else {
+  <div class="aparencia">
+    <section class="card bloco" aria-labelledby="ap-titulo">
+      <h2 class="bloco__titulo" id="ap-titulo">Cores do sistema</h2>
+      <p class="explica">Escolha uma combinação pronta ou informe as suas. A prévia ao lado mostra como fica antes de salvar.</p>
+
+      <fieldset class="paletas">
+        <legend class="paletas__legenda">Combinações prontas</legend>
+        @for (p of paletas; track p.nome) {
+          <button type="button" class="paleta" [class.is-active]="paletaAtiva(p)" [attr.aria-pressed]="paletaAtiva(p)" (click)="escolherPaleta(p)">
+            <span class="paleta__amostra" aria-hidden="true">
+              <span [style.background]="p.escura"></span><span [style.background]="p.principal"></span>
+            </span>
+            {{ p.nome }}
+          </button>
+        }
+      </fieldset>
+
+      <div class="cores">
+        <div class="field">
+          <label class="field__label" for="cor-principal">Cor principal</label>
+          <div class="cor">
+            <input class="cor__picker" type="color" [value]="principalValida() ?? padrao.principal" (input)="digitar('principal', $event)" aria-label="Escolher a cor principal" />
+            <input id="cor-principal" class="field__input cor__hex" type="text" maxlength="7" spellcheck="false" autocomplete="off" [value]="principal()" (input)="digitar('principal', $event)" [attr.aria-invalid]="erroPrincipal() ? 'true' : null" aria-describedby="cor-principal-ajuda" />
+          </div>
+          @if (erroPrincipal(); as m) { <p class="field__error" id="cor-principal-ajuda">{{ m }}</p> }
+          @else { <p class="field__hint" id="cor-principal-ajuda">Botões, links e destaques.</p> }
+        </div>
+        <div class="field">
+          <label class="field__label" for="cor-escura">Cor escura</label>
+          <div class="cor">
+            <input class="cor__picker" type="color" [value]="escuraValida() ?? padrao.escura" (input)="digitar('escura', $event)" aria-label="Escolher a cor escura" />
+            <input id="cor-escura" class="field__input cor__hex" type="text" maxlength="7" spellcheck="false" autocomplete="off" [value]="escura()" (input)="digitar('escura', $event)" [attr.aria-invalid]="erroEscura() ? 'true' : null" aria-describedby="cor-escura-ajuda" />
+          </div>
+          @if (erroEscura(); as m) { <p class="field__error" id="cor-escura-ajuda">{{ m }}</p> }
+          @else { <p class="field__hint" id="cor-escura-ajuda">Menu lateral, títulos e tela de entrada.</p> }
+        </div>
+      </div>
+
+      @if (aviso(); as a) { <app-alert tone="success">{{ a }}</app-alert> }
+      @if (erro(); as m) { <app-alert tone="danger">{{ m }}</app-alert> }
+
+      <div class="acoes">
+        <button type="button" class="btn btn--primary btn--sm" (click)="salvar()" [disabled]="enviando() || !mudou() || !!erroPrincipal() || !!erroEscura()">
+          @if (enviando()) { <span class="spinner" aria-hidden="true"></span> Salvando… } @else { Salvar cores }
+        </button>
+        @if (mudou()) { <button type="button" class="btn btn--secondary btn--sm" (click)="descartar()" [disabled]="enviando()">Descartar</button> }
+        @if (!ehPadrao()) {
+          <button type="button" class="btn btn--secondary btn--sm" (click)="restaurarPadrao()" [disabled]="enviando()"><app-icon name="refresh-cw" /> Restaurar padrão</button>
+        }
+      </div>
+      @if (atual(); as a) {
+        @if (a.alteradoPor || a.alteradoEm) {
+          <p class="historico">Alterado @if (a.alteradoPor) { por {{ a.alteradoPor }} } @if (quando(a.alteradoEm); as d) { em {{ d | date: 'dd/MM/yyyy HH:mm' }} }</p>
+        }
+      }
+    </section>
+
+    @let v = estiloPrevia();
+    <section class="card previa" aria-labelledby="ap-previa"
+      [style.--color-primary]="v['--color-primary']"
+      [style.--color-primary-hover]="v['--color-primary-hover']"
+      [style.--color-primary-active]="v['--color-primary-active']"
+      [style.--color-primary-soft]="v['--color-primary-soft']"
+      [style.--color-accent]="v['--color-accent']"
+      [style.--color-navy-950]="v['--color-navy-950']"
+      [style.--color-navy-900]="v['--color-navy-900']"
+      [style.--color-navy-800]="v['--color-navy-800']"
+      [style.--color-navy-700]="v['--color-navy-700']">
+      <h2 class="bloco__titulo previa__rotulo" id="ap-previa">Prévia</h2>
+      <div class="previa__tela" aria-hidden="true">
+        <div class="previa__menu">
+          <span class="previa__logo"></span>
+          <span class="previa__item is-active">Início</span>
+          <span class="previa__item">Cadastros</span>
+          <span class="previa__item">Financeiro</span>
+          <span class="previa__item">Relatórios</span>
+        </div>
+        <div class="previa__conteudo">
+          <p class="previa__eyebrow">Administração</p>
+          <p class="previa__titulo">Título da página</p>
+          <p class="previa__texto">Texto comum com um <span class="previa__link">link de exemplo</span>.</p>
+          <span class="previa__tag">Destaque</span>
+          <div class="previa__botoes">
+            <span class="previa__btn">Salvar</span>
+            <span class="previa__btn previa__btn--sec">Cancelar</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+}

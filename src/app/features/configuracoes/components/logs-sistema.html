@@ -1,0 +1,105 @@
+<section class="card table-card">
+  <div class="topo">
+    <div class="segmented" role="tablist" aria-label="Tipo de log">
+      @for (t of tipos; track t.key) {
+        <button type="button" role="tab" class="segmented__item" [class.is-active]="tipo() === t.key" [attr.aria-selected]="tipo() === t.key" (click)="trocarTipo(t.key)">{{ t.nome }}</button>
+      }
+    </div>
+    <p class="descricao">{{ descricao() }}</p>
+  </div>
+
+  <div class="filtros">
+    <div class="field">
+      <label class="field__label" for="log-de">De</label>
+      <input id="log-de" class="field__input" type="date" [max]="hoje" [value]="filtro().de" (change)="mudarData('de', $event)" />
+    </div>
+    <div class="field">
+      <label class="field__label" for="log-ate">Até</label>
+      <input id="log-ate" class="field__input" type="date" [max]="hoje" [value]="filtro().ate" (change)="mudarData('ate', $event)" />
+    </div>
+    <div class="atalhos" role="group" aria-label="Período">
+      <button type="button" class="link-button" (click)="periodo(0)">Hoje</button>
+      <button type="button" class="link-button" (click)="periodo(7)">7 dias</button>
+      <button type="button" class="link-button" (click)="periodo(30)">30 dias</button>
+      <button type="button" class="link-button" (click)="periodo(365)">12 meses</button>
+    </div>
+    <app-search-field class="busca" label="Buscar nos registros" placeholder="Usuário, IP, mensagem…" [value]="filtro().texto" (valueChange)="buscar($event)" (clear)="buscar('')" />
+    <button type="button" class="icon-btn" (click)="recarregar()" aria-label="Atualizar"><app-icon name="refresh-cw" /></button>
+  </div>
+  @if (erroPeriodo(); as m) { <div class="aviso"><app-alert tone="warning">{{ m }} Mostrando sem filtro de período.</app-alert></div> }
+  @if (erroDetalhe(); as m) { <div class="aviso"><app-alert tone="danger">{{ m }}</app-alert></div> }
+
+  @let e = estado();
+  @if (e.status === 'error') {
+    <app-load-error [kind]="e.kind" (retry)="recarregar()" />
+  } @else if (e.status === 'loading') {
+    <div class="lista-carregando" aria-busy="true">Carregando registros…</div>
+  } @else if (e.data.itens.length === 0) {
+    <div class="state">
+      <span class="state__icon"><app-icon name="history" /></span>
+      <p class="state__title">Nenhum registro</p>
+      <p class="state__text">Nada encontrado no período e na busca escolhidos.</p>
+    </div>
+  } @else {
+    <div class="table-scroll">
+      <table class="data-table">
+        <caption class="sr-only">Registros de {{ tipo() }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Data e hora</th>
+            <th scope="col">Usuário</th>
+            @for (c of colunas(); track c) { <th scope="col">{{ c }}</th> }
+            @if (tipo() === 'erros') { <th scope="col"><span class="sr-only">Detalhe</span></th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of e.data.itens; track l.id) {
+            <tr>
+              <td class="nowrap">{{ data(l.dataHora) | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+              <td>{{ l.usuario ?? '—' }}</td>
+              @for (v of l.colunas; track $index) { <td [class.longo]="$last">{{ v ?? '—' }}</td> }
+              @if (tipo() === 'erros') {
+                <td class="acoes">
+                  <button type="button" class="btn btn--secondary btn--sm" (click)="abrirErro(l)" [disabled]="abrindo() !== null">
+                    @if (abrindo() === l.id) { <span class="spinner" aria-hidden="true"></span> } Detalhe
+                  </button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination
+      [page]="pagina()"
+      [size]="tamanho()"
+      [total]="e.data.total"
+      [totalPages]="totalPaginas()"
+      [sizeOptions]="tamanhos"
+      itemLabel="registros"
+      (pageChange)="pagina.set($event)"
+      (sizeChange)="mudarTamanho($event)"
+    />
+  }
+</section>
+
+<app-dialog [open]="detalhe() !== null" titulo="Detalhe do erro" size="wide" (closed)="fecharDetalhe()">
+  @if (detalhe(); as d) {
+    <dl class="detalhe">
+      <div><dt>Data e hora</dt><dd>{{ data(d.dataHora) | date: 'dd/MM/yyyy HH:mm:ss' }}</dd></div>
+      <div><dt>Origem</dt><dd>{{ d.origem ?? '—' }}</dd></div>
+      <div><dt>Usuário</dt><dd>{{ d.usuario ?? '—' }}</dd></div>
+      <div class="detalhe__largo"><dt>Mensagem</dt><dd>{{ d.mensagem ?? '—' }}</dd></div>
+    </dl>
+    @if (d.detalhe) {
+      <p class="detalhe__rotulo">Detalhe técnico (para o suporte)</p>
+      <pre class="detalhe__pilha" tabindex="0">{{ d.detalhe }}</pre>
+    }
+  }
+  <div dialog-actions>
+    @if (detalhe(); as d) {
+      <button type="button" class="btn btn--secondary btn--sm" (click)="copiar(d)">{{ copiado() ? 'Copiado' : 'Copiar' }}</button>
+    }
+    <button type="button" class="btn btn--primary btn--sm" (click)="fecharDetalhe()">Fechar</button>
+  </div>
+</app-dialog>
