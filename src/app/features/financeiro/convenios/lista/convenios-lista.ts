@@ -11,12 +11,12 @@ import { LoadState, loadFrom } from '../../../../shared/data/load-state';
 import { Page } from '../../../../shared/data/page.model';
 import { isRecord } from '../../../../shared/utils/json-read';
 import { applyMask } from '../../../../shared/utils/masks';
-import { CONVENIOS_PAGE_SIZE, ConvenioItem, FiltroClasse, FiltroStatus, ROTULO_CLASSE, classeValida } from '../data/convenios-api';
+import { CONVENIOS_PAGE_SIZE, ConvenioItem, FiltroClasse, FiltroOrigem, FiltroStatus, ROTULO_CLASSE, ROTULO_ORIGEM, classeValida, origemValida } from '../data/convenios-api';
 import { ConveniosService } from '../data/convenios.service';
 
 /**
  * Financeiro › Convênios: resumo, filtros (classe, situação, busca) e lista.
- * Estado na URL (?busca=&classe=&status=&pagina=).
+ * Estado na URL (?busca=&classe=&origem=&status=&pagina=).
  */
 @Component({
   selector: 'app-convenios-lista',
@@ -29,6 +29,7 @@ export class ConveniosLista {
   private readonly service = inject(ConveniosService);
   protected readonly url = injectListUrlState({ defaultSize: CONVENIOS_PAGE_SIZE, sizeOptions: [CONVENIOS_PAGE_SIZE, 50, 100] });
   protected readonly rotuloClasse = ROTULO_CLASSE;
+  protected readonly rotuloOrigem = ROTULO_ORIGEM;
   protected readonly skeleton = [0, 1, 2, 3, 4];
   protected readonly classes: readonly { key: FiltroClasse; rotulo: string }[] = [
     { key: '', rotulo: 'Todos' },
@@ -41,15 +42,19 @@ export class ConveniosLista {
     const v = this.url.params().get('classe');
     return v ? classeValida(v) : '';
   });
+  protected readonly origem = computed<FiltroOrigem>(() => {
+    const v = this.url.params().get('origem');
+    return v ? origemValida(v) : '';
+  });
   /** Padrão: só os ativos. */
   protected readonly status = computed<FiltroStatus>(() => {
     const v = (this.url.params().get('status') ?? 'ATIVO').toUpperCase();
     return v === 'TODOS' ? '' : v === 'DESLIGADO' ? 'DESLIGADO' : 'ATIVO';
   });
-  protected readonly temFiltros = computed(() => this.url.termo() !== '' || this.classe() !== '' || this.status() !== 'ATIVO');
+  protected readonly temFiltros = computed(() => this.url.termo() !== '' || this.classe() !== '' || this.origem() !== '' || this.status() !== 'ATIVO');
 
   private readonly filtro = computed(
-    () => ({ filtro: this.url.termo() || undefined, status: this.status(), classe: this.classe(), page: this.url.page(), size: this.url.size() }),
+    () => ({ filtro: this.url.termo() || undefined, status: this.status(), classe: this.classe(), origem: this.origem(), page: this.url.page(), size: this.url.size() }),
     { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
   );
   private readonly tentar = signal(0);
@@ -77,13 +82,17 @@ export class ConveniosLista {
   protected setClasse(c: FiltroClasse): void {
     this.url.setFilters({ classe: c || null });
   }
+  protected onOrigem(ev: Event): void {
+    const v = (ev.target as HTMLSelectElement).value;
+    this.url.setFilters({ origem: v || null });
+  }
   protected onStatus(ev: Event): void {
     const v = (ev.target as HTMLSelectElement).value;
     this.url.setFilters({ status: v === 'ATIVO' ? null : v });
   }
   protected limpar(): void {
     this.url.clearSearch();
-    this.url.setFilters({ classe: null, status: null });
+    this.url.setFilters({ classe: null, origem: null, status: null });
   }
   protected recarregar(): void {
     this.tentar.update((n) => n + 1);

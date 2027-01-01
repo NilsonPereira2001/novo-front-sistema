@@ -2,7 +2,7 @@
 import { applyMask } from '../../../../shared/utils/masks';
 import { isCpfValido } from '../../../../shared/validators/brazil.validators';
 import { lerValor } from '../../associados/data/financeiro-api';
-import { Classe, ConvenioPayload, FichaConvenio } from '../data/convenios-api';
+import { Classe, ConvenioPayload, FichaConvenio, Origem } from '../data/convenios-api';
 
 export function isCnpjValido(d: string): boolean {
   if (!/^\d{14}$/.test(d) || /^(\d)\1+$/.test(d)) return false;
@@ -35,6 +35,7 @@ export interface ConvenioFormValor {
   nomeFantasia: string;
   tipo: string;
   cpfcnpj: string;
+  origem: Origem | null;
   classe: Classe;
   valor: string;
   relancaPendencia: boolean;
@@ -59,6 +60,8 @@ export function toPayload(v: ConvenioFormValor, editando: boolean): ConvenioPayl
     nomeFantasia: txt(v.nomeFantasia),
     tipo: v.tipo || null,
     cpfcnpj: dig(v.cpfcnpj),
+    // O formulário só envia com a origem escolhida (validador obrigatório).
+    origem: v.origem ?? 'EXTERNO',
     nativo,
     fixo: nativo || v.classe === 'FIXO',
     relancaPendencia: v.relancaPendencia,
@@ -86,6 +89,7 @@ export function daFicha(f: FichaConvenio): ConvenioFormValor {
     nomeFantasia: c.nomeFantasia ?? '',
     tipo: c.tipo ?? '',
     cpfcnpj: doc ? applyMask('documento', doc) : '',
+    origem: c.origem,
     classe: c.classe,
     valor: c.valor === null ? '' : c.valor.toFixed(2).replace('.', ','),
     relancaPendencia: c.relancaPendencia,

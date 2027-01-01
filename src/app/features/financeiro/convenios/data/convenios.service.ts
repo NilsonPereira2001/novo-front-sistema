@@ -11,6 +11,7 @@ import {
   ConvenioPayload,
   FichaConvenio,
   FiltroClasse,
+  FiltroOrigem,
   FiltroStatus,
   Publico,
   ResumoConvenios,
@@ -27,7 +28,7 @@ import {
 export class ConveniosService {
   private readonly http = inject(HttpClient);
 
-  listar(f: { filtro?: string; status?: FiltroStatus; classe?: FiltroClasse; page: number; size: number }): Observable<Page<ConvenioItem>> {
+  listar(f: { filtro?: string; status?: FiltroStatus; classe?: FiltroClasse; origem?: FiltroOrigem; page: number; size: number }): Observable<Page<ConvenioItem>> {
     return this.http.get<unknown>(apiUrl(CONVENIOS_API.lista), { params: toListaParams(f) }).pipe(map(toPaginaConvenios));
   }
   resumo(): Observable<ResumoConvenios> {

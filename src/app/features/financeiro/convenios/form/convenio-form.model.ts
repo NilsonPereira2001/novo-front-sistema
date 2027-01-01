@@ -1,7 +1,7 @@
 import { AbstractControl, NonNullableFormBuilder, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 
 import { lerValor } from '../../associados/data/financeiro-api';
-import { Classe } from '../data/convenios-api';
+import { Classe, Origem } from '../data/convenios-api';
 import { exigeValor, problemaDocumento } from './convenio-regras';
 
 const documentoValidator: ValidatorFn = (c: AbstractControl<string>) => {
@@ -28,6 +28,7 @@ export function criarConvenioForm(fb: NonNullableFormBuilder) {
     nomeFantasia: ['', Validators.maxLength(255)],
     tipo: [''],
     cpfcnpj: ['', documentoValidator],
+    origem: fb.control<Origem | null>(null, Validators.required),
     classe: fb.control<Classe>('FIXO'),
     valor: ['', valorValidator(() => classeAtual)],
     relancaPendencia: [false],

@@ -1,6 +1,6 @@
 import { applyMask } from '../../../../shared/utils/masks';
 import { daFicha, exigeValor, isCnpjValido, problemaDocumento, toPayload, ConvenioFormValor } from '../form/convenio-regras';
-import { classeValida, emAberto, toAderente, toFicha, toItem, toSalvo } from './convenios-api';
+import { classeValida, emAberto, origemValida, toAderente, toFicha, toItem, toListaParams, toResumo, toSalvo } from './convenios-api';
 
 const fichaBruta = {
   convenio: {
@@ -19,7 +19,7 @@ const fichaBruta = {
 };
 
 const formBase: ConvenioFormValor = {
-  nome: ' odonto sorriso ', nomeFantasia: '', tipo: 'JURIDICA', cpfcnpj: '11.222.333/0001-81', classe: 'NATIVO',
+  nome: ' odonto sorriso ', nomeFantasia: '', tipo: 'JURIDICA', cpfcnpj: '11.222.333/0001-81', origem: 'EXTERNO', classe: 'NATIVO',
   valor: '1.234,50', relancaPendencia: true, associadosAntigos: true, idPublico: null,
   cep: '57000-000', logradouro: 'rua a', numero: '10', complemento: '', bairro: 'centro', cidade: 'maceió', idEstado: 2,
 };
@@ -33,6 +33,15 @@ describe('convênios: adaptadores', () => {
     expect(i?.status).toBe('ATIVO');
     expect(i?.publico?.tipo).toBe('EFETIVO');
     expect(toItem({ nome: 'SEM ID' })).toBeNull();
+  });
+
+  it('origem: própria entidade ou externo (vazio/desconhecido = externo)', () => {
+    expect(origemValida('proprio')).toBe('PROPRIO');
+    expect(origemValida(null)).toBe('EXTERNO');
+    expect(toItem({ id: 1, nome: 'MENSALIDADE', origem: 'PROPRIO' })?.origem).toBe('PROPRIO');
+    expect(toListaParams({ origem: 'PROPRIO', page: 0, size: 20 }).get('origem')).toBe('PROPRIO');
+    expect(toPayload({ ...formBase, origem: 'PROPRIO' }, false).origem).toBe('PROPRIO');
+    expect(toResumo({ proprios: 3, externos: 5 }).externos).toBe(5);
   });
 
   it('lê a ficha e soma o que está em aberto', () => {

@@ -61,6 +61,7 @@
     <section class="card bloco" aria-labelledby="t-dados">
       <h2 class="bloco__titulo" id="t-dados">Dados</h2>
       <dl class="dados">
+        <div><dt>Origem</dt><dd>{{ c.origem === 'PROPRIO' ? 'Da própria entidade' : 'Externo' }}</dd></div>
         <div><dt>Classe</dt><dd>{{ c.nativo ? 'Nativo (obrigatório)' : c.fixo ? 'Fixo' : 'Avulso' }}</dd></div>
         <div><dt>Valor mensal</dt><dd>{{ c.valor !== null ? (c.valor | currency: 'BRL') : '—' }}</dd></div>
         <div><dt>Público</dt><dd>{{ c.publico?.tipo ?? 'Todos os vínculos' }}</dd></div>

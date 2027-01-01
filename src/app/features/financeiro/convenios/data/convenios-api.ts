@@ -41,6 +41,19 @@ export const CLASSES: readonly { readonly key: Classe; readonly rotulo: string; 
 ];
 export const ROTULO_CLASSE: Readonly<Record<Classe, string>> = { NATIVO: 'Nativo', FIXO: 'Fixo', AVULSO: 'Avulso' };
 
+/** PROPRIO = convênio da própria entidade; EXTERNO = com empresa de fora. */
+export type Origem = 'PROPRIO' | 'EXTERNO';
+export type FiltroOrigem = '' | Origem;
+export const ORIGENS: readonly { key: Origem; rotulo: string; descricao: string }[] = [
+  { key: 'PROPRIO', rotulo: 'Da própria entidade', descricao: 'Oferecido pela própria associação (ex.: mensalidade, fundo de auxílio, pecúlio).' },
+  { key: 'EXTERNO', rotulo: 'Externo', descricao: 'Empresa parceira de fora (ex.: odontológico, seguro, farmácia).' },
+];
+export const ROTULO_ORIGEM: Readonly<Record<Origem, string>> = { PROPRIO: 'Da entidade', EXTERNO: 'Externo' };
+
+export function origemValida(v: string | null): Origem {
+  return (v ?? '').toUpperCase() === 'PROPRIO' ? 'PROPRIO' : 'EXTERNO';
+}
+
 export type FiltroClasse = '' | Classe;
 export type FiltroStatus = '' | 'ATIVO' | 'DESLIGADO';
 
@@ -56,6 +69,7 @@ export interface ConvenioItem {
   readonly cpfcnpj: string | null;
   readonly tipo: string | null;
   readonly classe: Classe;
+  readonly origem: Origem;
   readonly nativo: boolean;
   readonly fixo: boolean;
   readonly relancaPendencia: boolean;
@@ -76,6 +90,8 @@ export interface ResumoConvenios {
   readonly avulsos: number;
   readonly adesoesAtivas: number;
   readonly receitaMensalFixa: number;
+  readonly proprios: number;
+  readonly externos: number;
 }
 
 export interface Endereco {
@@ -136,6 +152,7 @@ export interface ConvenioPayload {
   readonly nomeFantasia: string | null;
   readonly tipo: string | null;
   readonly cpfcnpj: string | null;
+  readonly origem: Origem;
   readonly nativo: boolean;
   readonly fixo: boolean;
   readonly relancaPendencia: boolean;
@@ -179,6 +196,7 @@ export function toItem(r: JsonRecord): ConvenioItem | null {
     cpfcnpj: readString(r, ['cpfcnpj']),
     tipo: readString(r, ['tipo']),
     classe: classeValida(readString(r, ['classe'])),
+    origem: origemValida(readString(r, ['origem'])),
     nativo: r['nativo'] === true,
     fixo: r['fixo'] === true,
     relancaPendencia: r['relancaPendencia'] === true,
@@ -208,6 +226,8 @@ export function toResumo(body: unknown): ResumoConvenios {
     avulsos: n(body, 'avulsos'),
     adesoesAtivas: n(body, 'adesoesAtivas'),
     receitaMensalFixa: n(body, 'receitaMensalFixa'),
+    proprios: n(body, 'proprios'),
+    externos: n(body, 'externos'),
   };
 }
 
@@ -284,11 +304,12 @@ export function toPaginaAderentes(body: unknown): Page<Aderente> {
   return p;
 }
 
-export function toListaParams(f: { filtro?: string; status?: FiltroStatus; classe?: FiltroClasse; page: number; size: number }): HttpParams {
+export function toListaParams(f: { filtro?: string; status?: FiltroStatus; classe?: FiltroClasse; origem?: FiltroOrigem; page: number; size: number }): HttpParams {
   let p = new HttpParams().set('page', f.page).set('size', f.size);
   if (f.filtro?.trim()) p = p.set('filtro', f.filtro.trim());
   if (f.status) p = p.set('status', f.status);
   if (f.classe) p = p.set('classe', f.classe);
+  if (f.origem) p = p.set('origem', f.origem);
   return p;
 }
 

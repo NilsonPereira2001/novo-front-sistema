@@ -60,10 +60,10 @@ import { CONFIGURACOES_API, Isencoes, TipoIsencao, corpoIsencao, toIsencoes, tot
                 <p class="nota">Marque o que <strong>não</strong> deve ser descontado dos {{ termos.membrosMin }} deste tipo. O que não estiver marcado é cobrado normalmente. Vale a partir do próximo lançamento do mês.</p>
               </div>
 
-              @if (nativos(d).length) {
+              @if (proprios(d).length) {
                 <fieldset class="grupo">
-                  <legend>Convênios da associação</legend>
-                  @for (c of nativos(d); track c.id) {
+                  <legend>Convênios da própria entidade</legend>
+                  @for (c of proprios(d); track c.id) {
                     <label class="opcao" [class.is-on]="marcados().has(c.id)">
                       <input type="checkbox" [checked]="marcados().has(c.id)" (change)="alternar(c.id)" />
                       <span class="opcao__nome">Não descontar <strong>{{ c.nome }}</strong></span>
@@ -181,12 +181,12 @@ export class IsencoesTipo {
     this.planos.set(t.planosSaude);
   }
 
-  protected nativos(d: Isencoes) {
-    return d.convenios.filter((c) => c.nativo);
+  protected proprios(d: Isencoes) {
+    return d.convenios.filter((c) => c.propria);
   }
 
   protected externos(d: Isencoes) {
-    return d.convenios.filter((c) => !c.nativo);
+    return d.convenios.filter((c) => !c.propria);
   }
 
   protected escolher(id: number): void {

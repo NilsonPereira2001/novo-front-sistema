@@ -20,6 +20,22 @@
   }
   @default {
     <form class="form" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+      <section class="card secao" aria-labelledby="s-origem">
+        <h2 class="secao__titulo" id="s-origem">Origem do convênio <span class="field__req" aria-hidden="true">*</span></h2>
+        <div class="classes" role="radiogroup" aria-labelledby="s-origem">
+          @for (o of origens; track o.key) {
+            <label class="classe" [class.is-ativa]="origem() === o.key">
+              <input type="radio" name="origem" class="sr-only" [checked]="origem() === o.key" (change)="escolherOrigem(o.key)" />
+              <span class="classe__titulo">{{ o.rotulo }}</span>
+              <span class="classe__desc">{{ o.descricao }}</span>
+            </label>
+          }
+        </div>
+        @if (form.controls.origem.invalid && form.controls.origem.touched) {
+          <p class="field__error" role="alert">Escolha se o convênio é da própria entidade ou externo.</p>
+        }
+      </section>
+
       <section class="card secao" aria-labelledby="s-cobranca">
         <h2 class="secao__titulo" id="s-cobranca">Tipo de convênio e cobrança</h2>
         <div class="classes" role="radiogroup" aria-label="Classe do convênio">

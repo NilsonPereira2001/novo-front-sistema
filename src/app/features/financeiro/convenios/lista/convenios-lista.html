@@ -19,6 +19,7 @@
     <article class="tile card">
       <p class="tile__rotulo">Convênios ativos</p>
       <p class="tile__valor">{{ r.data.ativos }}</p>
+      <p class="tile__sub">{{ r.data.proprios }} da entidade · {{ r.data.externos }} externos</p>
       <p class="tile__sub">{{ r.data.nativos }} nativos · {{ r.data.fixos }} fixos · {{ r.data.avulsos }} avulsos</p>
     </article>
     <article class="tile card">
@@ -49,6 +50,12 @@
   </div>
   <div class="toolbar">
     <app-search-field label="Pesquisar convênios" placeholder="Nome, nome fantasia ou CPF/CNPJ" [value]="url.searchText()" (valueChange)="url.search($event)" (clear)="url.clearSearch()" />
+    <label class="sr-only" for="f-origem">Origem</label>
+    <select id="f-origem" class="field__input filtro-status" (change)="onOrigem($event)">
+      <option value="" [selected]="origem() === ''">Todas as origens</option>
+      <option value="PROPRIO" [selected]="origem() === 'PROPRIO'">Da própria entidade</option>
+      <option value="EXTERNO" [selected]="origem() === 'EXTERNO'">Externos</option>
+    </select>
     <label class="sr-only" for="f-status">Situação</label>
     <select id="f-status" class="field__input filtro-status" (change)="onStatus($event)">
       <option value="ATIVO" [selected]="status() === 'ATIVO'">Ativos</option>
@@ -96,7 +103,7 @@
                     <span class="sub">{{ c.nomeFantasia }}@if (c.nomeFantasia && c.cpfcnpj) { · }<span class="cell-mono">{{ doc(c.cpfcnpj) }}</span></span>
                   }
                 </td>
-                <td><span class="classe" [attr.data-classe]="c.classe">{{ rotuloClasse[c.classe] }}</span></td>
+                <td><span class="classe" [attr.data-classe]="c.classe">{{ rotuloClasse[c.classe] }}</span><span class="sub">{{ rotuloOrigem[c.origem] }}</span></td>
                 <td>{{ c.publico?.tipo ?? (c.nativo ? 'Todos' : '—') }}</td>
                 <td class="num">{{ c.fixo && c.valor !== null ? (c.valor | currency: 'BRL') : '—' }}</td>
                 <td class="num">{{ c.aderentes }}</td>

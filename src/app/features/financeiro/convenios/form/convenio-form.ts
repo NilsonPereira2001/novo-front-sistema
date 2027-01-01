@@ -12,7 +12,7 @@ import { Icon } from '../../../../shared/components/icon/icon';
 import { loadFrom } from '../../../../shared/data/load-state';
 import { CadastroLookupsService } from '../../../pessoas/cadastro-membro/data/cadastro-lookups.service';
 import { erroUsuarios } from '../../../usuarios/data/usuarios.service';
-import { CLASSES, Classe } from '../data/convenios-api';
+import { CLASSES, Classe, ORIGENS, Origem } from '../data/convenios-api';
 import { ConveniosService } from '../data/convenios.service';
 import { criarConvenioForm } from './convenio-form.model';
 import { daFicha, exigeValor, toPayload } from './convenio-regras';
@@ -50,6 +50,7 @@ export class ConvenioFormPage {
   protected readonly erro = signal<string | null>(null);
   /** Classe original (edição): avisa quando muda de/para nativo. */
   protected readonly classeOriginal = signal<Classe | null>(null);
+  protected readonly origens = ORIGENS;
 
   private readonly tentar = signal(0);
   protected readonly estados = loadFrom(signal(0), () => this.lookups.estados(), this.tentar);
@@ -82,6 +83,13 @@ export class ConvenioFormPage {
           error: (e: unknown) => this.carga.set((e as { status?: number })?.status === 404 ? 'nao-encontrado' : 'erro'),
         });
     });
+  }
+
+  protected readonly origem = toSignal(this.form.controls.origem.valueChanges, { initialValue: this.form.controls.origem.value });
+
+  protected escolherOrigem(o: Origem): void {
+    this.form.controls.origem.setValue(o);
+    this.form.controls.origem.markAsTouched();
   }
 
   protected escolherClasse(c: Classe): void {

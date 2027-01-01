@@ -126,12 +126,13 @@ describe('configurações: API', () => {
   it('isenções por tipo de sócio', () => {
     const d = toIsencoes({
       tipos: [{ id: 1, nome: 'BENEMÉRITO', associadosAtivos: 3, convenios: [10], planosSaude: true, valorIsento: 120 }, { nome: 'sem id' }],
-      convenios: [{ id: 10, nome: 'MENSALIDADE', nativo: true, valor: 40 }, { id: 11, nome: 'ODONTO', nativo: false, valor: 30 }],
+      convenios: [{ id: 10, nome: 'MENSALIDADE', propria: true, valor: 40 }, { id: 11, nome: 'ODONTO', propria: false, valor: 30 }],
       associadosSemTipo: 2,
     });
     expect(d.tipos.length).toBe(1);
     expect(totalIsencoes(d.tipos[0])).toBe(2);
-    expect(d.convenios[1].nativo).toBe(false);
+    expect(d.convenios[0].propria).toBe(true);
+    expect(d.convenios[1].propria).toBe(false);
     expect(corpoIsencao([11, 10, 11], false)).toEqual({ convenios: [10, 11], planosSaude: false });
     expect(() => toIsencoes({ tipos: [] })).toThrow();
   });

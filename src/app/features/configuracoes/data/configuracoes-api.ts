@@ -282,7 +282,8 @@ export interface TipoIsencao {
 export interface ConvenioCobravel {
   readonly id: number;
   readonly nome: string;
-  readonly nativo: boolean;
+  /** Convênio da própria entidade (senão, externo). */
+  readonly propria: boolean;
   readonly valor: number;
 }
 
@@ -306,7 +307,7 @@ export function toIsencoes(body: unknown): Isencoes {
     convenios: body['convenios'].filter(isRecord).map((r) => ({
       id: readNumber(r, ['id']) ?? 0,
       nome: txt(r, 'nome') ?? '—',
-      nativo: r['nativo'] === true,
+      propria: r['propria'] === true,
       valor: readNumber(r, ['valor']) ?? 0,
     })).filter((c) => c.id > 0),
     associadosSemTipo: readNumber(body, ['associadosSemTipo']) ?? 0,
