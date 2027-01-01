@@ -36,9 +36,10 @@ import { LancamentosService, salvarArquivo } from '../data/lancamentos.service';
  * pendências relançadas, remessa do débito em conta e os débitos (paginados).
  * Ações: fechar o lançamento e gerar/baixar a remessa. Rota: /financeiro/lancamentos/:id
  */
+import { RetornoDialog } from '../../retorno/retorno-dialog';
 @Component({
   selector: 'app-lancamento-ficha',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, RouterLink, Alert, Dialog, Icon, LoadError, Pagination, CpfPipe],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, RouterLink, Alert, Dialog, Icon, LoadError, Pagination, CpfPipe, RetornoDialog],
   templateUrl: './lancamento-ficha.html',
   styleUrl: './lancamento-ficha.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -94,6 +95,7 @@ export class LancamentoFicha {
   // --- Ações ---------------------------------------------------------------------------
   protected readonly aviso = signal<string | null>(null);
   protected readonly dialogo = signal<'fechar' | 'remessa' | null>(null);
+  protected readonly importandoRetorno = signal(false);
   protected readonly executando = signal(false);
   protected readonly erroAcao = signal<string | null>(null);
   protected readonly dataDebito = signal(proximoDiaUtil());
@@ -208,6 +210,12 @@ export class LancamentoFicha {
           this.erroArquivo.set(erroUsuarios(e, 'baixar o arquivo'));
         },
       });
+  }
+
+  /** Depois de importar um retorno: débitos pagos mudam a ficha e a lista. */
+  protected retornoImportado(): void {
+    const id = this.idNumero();
+    if (id !== null) this.recarregarFicha(id);
   }
 
   private recarregarFicha(id: number): void {

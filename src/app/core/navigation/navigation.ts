@@ -132,6 +132,13 @@ export const NAVIGATION: readonly NavGroup[] = [
         available: true,
       },
       {
+        label: 'Retornos da Caixa',
+        path: 'financeiro/retornos',
+        icon: 'upload',
+        description: 'Retorno do débito em conta (SIACC 150): baixa dos débitos pagos',
+        available: true,
+      },
+      {
         label: 'Pix Automático',
         path: 'financeiro/pix',
         icon: 'clock',

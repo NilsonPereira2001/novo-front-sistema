@@ -21,6 +21,9 @@
       @if (f.remessa.debitosDebitoConta > 0) {
         <button type="button" class="btn btn--secondary" (click)="abrir('remessa')"><app-icon name="download" /> Gerar remessa</button>
       }
+      @if (f.arquivos.length > 0) {
+        <button type="button" class="btn btn--secondary" (click)="importandoRetorno.set(true)"><app-icon name="upload" /> Importar retorno</button>
+      }
       @if (!l.fechado) {
         <button type="button" class="btn btn--primary" (click)="abrir('fechar')"><app-icon name="lock" /> Fechar lançamento</button>
       }
@@ -109,12 +112,12 @@
         @if (f.remessa.debitosDebitoConta > 0) {
           <p class="linha"><span>Débitos pendentes para a remessa</span><strong>{{ f.remessa.debitosDebitoConta }} · {{ f.remessa.valor | currency: 'BRL' }}</strong></p>
           @if (f.remessa.semConta > 0) {
-            <app-alert tone="warning">{{ f.remessa.semConta }} {{ f.remessa.semConta === 1 ? 'associado está' : 'associados estão' }} sem agência, conta ou operação. Corrija o cadastro antes de gerar a remessa.</app-alert>
+            <app-alert tone="warning">{{ f.remessa.semConta }} {{ f.remessa.semConta === 1 ? 'associado está' : 'associados estão' }} sem agência ou conta. Corrija o cadastro antes de gerar a remessa.</app-alert>
           }
         } @else {
           <p class="vazio vazio--esq">Nenhum débito em conta pendente neste lançamento.</p>
         }
-        <h3 class="bloco__sub">Arquivos gerados</h3>
+        <h3 class="bloco__sub">Arquivos</h3>
         @if (f.arquivos.length === 0) {
           <p class="vazio vazio--esq">Nenhuma remessa gerada ainda.</p>
         } @else {
@@ -283,3 +286,5 @@
 } @else {
   <section class="cabecalho card" aria-busy="true"><span class="skeleton" style="width: 12rem; height: 1.75rem"></span></section>
 }
+
+<app-retorno-dialog [open]="importandoRetorno()" (closed)="importandoRetorno.set(false)" (importou)="retornoImportado()" />

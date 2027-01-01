@@ -308,6 +308,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/financas/resultado/resultado-financas').then((m) => m.ResultadoFinancasPage),
       },
       {
+        path: 'financeiro/retornos',
+        title: pageTitle('Retornos da Caixa'),
+        loadComponent: () => import('./features/financeiro/retorno/retornos-lista').then((m) => m.RetornosListaPage),
+      },
+      {
         path: 'financeiro/pix',
         title: pageTitle('Pix Automático'),
         loadComponent: () => import('./features/pix/pix-automatico').then((m) => m.PixAutomaticoPage),
