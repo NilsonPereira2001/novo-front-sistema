@@ -1,0 +1,153 @@
+<a class="link-button back-link" routerLink="/conveniadas/faturas"><app-icon name="arrow-left" /> Faturas</a>
+
+@let e = estado();
+@if (e.status === 'error') {
+  <section class="card"><app-load-error [kind]="e.kind" (retry)="recarregar()" /></section>
+} @else if (e.status === 'loading') {
+  <section class="card"><div class="lista-carregando" aria-busy="true">Carregando fatura…</div></section>
+} @else {
+  @let f = e.data;
+  @let r = f.resumo;
+  @let s = selo(r);
+  <header class="page-header">
+    <div class="page-header__text">
+      <p class="page-eyebrow">Fatura nº {{ r.id }} · {{ competenciaNome(r.competencia) }}</p>
+      <h1 class="page-title"><a class="link-plain" [routerLink]="['/conveniadas/empresas', r.idEmpresa]">{{ r.empresa }}</a></h1>
+      <p class="page-subtitle">
+        <span class="status" [attr.data-tone]="s.tom"><span class="status__dot"></span>{{ s.rotulo }}</span>
+        @if (r.cnpj) { · CNPJ {{ cnpj(r.cnpj) }} }
+        @if (r.nsa) { · Lançamento NSA {{ r.nsa }} }
+      </p>
+    </div>
+    <div class="page-header__actions">
+      @if (r.status === 'ABERTA') {
+        <button type="button" class="btn btn--secondary" (click)="abrir('editar', f)"><app-icon name="pencil" /> Alterar</button>
+        <button type="button" class="btn btn--secondary" (click)="abrir('cancelar', f)">Cancelar fatura</button>
+        <button type="button" class="btn btn--primary" (click)="abrir('pagar', f)" [disabled]="f.itens.length === 0"><app-icon name="check-circle" /> Receber pagamento</button>
+      } @else if (r.status === 'PAGA') {
+        <button type="button" class="btn btn--secondary" (click)="abrir('estornar', f)">Estornar pagamento</button>
+      }
+    </div>
+  </header>
+
+  @if (aviso(); as a) { <app-alert tone="success">{{ a }}</app-alert> }
+
+  <section class="tiles tiles--4" aria-label="Resumo">
+    <article class="tile card"><p class="tile__rotulo">Valor</p><p class="tile__valor">{{ r.valorTotal | currency: 'BRL' }}</p><p class="tile__sub">a empresa paga o valor cheio</p></article>
+    <article class="tile card"><p class="tile__rotulo">Funcionários</p><p class="tile__valor">{{ r.funcionarios }}</p><p class="tile__sub">{{ f.itens.length }} {{ f.itens.length === 1 ? 'débito' : 'débitos' }}</p></article>
+    <article class="tile card"><p class="tile__rotulo">Vencimento</p><p class="tile__valor">{{ (data(r.vencimento) | date: 'dd/MM/yyyy') ?? '—' }}</p><p class="tile__sub">{{ r.vencida ? 'vencida' : 'prazo da empresa' }}</p></article>
+    <article class="tile card">
+      <p class="tile__rotulo">Pagamento</p>
+      <p class="tile__valor">{{ (data(r.dataPagamento) | date: 'dd/MM/yyyy') ?? '—' }}</p>
+      <p class="tile__sub">@if (f.baixadaPor) { por {{ f.baixadaPor }} } @else if (r.status === 'ABERTA') { dívida da empresa } @else { — }</p>
+    </article>
+  </section>
+
+  @if (r.status === 'CANCELADA' && f.motivoCancelamento) { <app-alert tone="info">Cancelada: {{ f.motivoCancelamento }}</app-alert> }
+  @if (f.observacao) { <p class="nota">Observação: {{ f.observacao }}</p> }
+
+  <section class="card table-card">
+    <div class="toolbar">
+      <h2 class="bloco__titulo">Débitos por funcionário</h2>
+      <app-financas-exportar [caminho]="caminhoDemonstrativo(f)" [params]="semParams" nome="fatura-conveniada" [desabilitado]="f.itens.length === 0" />
+    </div>
+    @if (f.itens.length === 0) {
+      <div class="state">
+        <span class="state__icon"><app-icon name="inbox" /></span>
+        <p class="state__title">Sem débitos</p>
+        <p class="state__text">{{ r.status === 'CANCELADA' ? 'Os débitos voltaram para os funcionários.' : 'Nenhum débito nesta fatura.' }}</p>
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table class="data-table">
+          <caption class="sr-only">Débitos da fatura por funcionário</caption>
+          <thead>
+            <tr>
+              <th scope="col">Funcionário / débito</th>
+              <th scope="col" class="num">Valor</th>
+              @if (r.status === 'ABERTA') { <th scope="col"><span class="sr-only">Ações</span></th> }
+            </tr>
+          </thead>
+          <tbody>
+            @for (g of grupos(); track g.chave) {
+              <tr class="grupo">
+                <td>{{ g.nome }} @if (g.cpf) { <span class="sub">{{ g.cpf }}</span> }</td>
+                <td class="num">{{ g.total | currency: 'BRL' }}</td>
+                @if (r.status === 'ABERTA') { <td></td> }
+              </tr>
+              @for (i of g.itens; track i.id) {
+                <tr class="item">
+                  <td>{{ i.descricao ?? '—' }}</td>
+                  <td class="num">{{ i.valor | currency: 'BRL' }}</td>
+                  @if (r.status === 'ABERTA') {
+                    <td class="acoes">
+                      <button type="button" class="icon-btn icon-btn--danger" (click)="abrir('remover', f, i)" [attr.aria-label]="'Remover ' + (i.descricao ?? 'débito') + ' de ' + g.nome"><app-icon name="trash" /></button>
+                    </td>
+                  }
+                </tr>
+              }
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td class="num">{{ r.valorTotal | currency: 'BRL' }}</td>
+              @if (r.status === 'ABERTA') { <td></td> }
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    }
+  </section>
+
+  <app-dialog [open]="acao() !== null" [titulo]="tituloAcao()" (closed)="fechar()">
+    <div class="form">
+      @switch (acao()) {
+        @case ('pagar') {
+          <p class="nota">A empresa pagou <strong>{{ r.valorTotal | currency: 'BRL' }}</strong>. Os débitos dos {{ r.funcionarios }} funcionários ficam pagos e o valor entra no fluxo de caixa na conta que recebe os pagamentos dos associados.</p>
+          <div class="field">
+            <label class="field__label" for="pg-data">Data do pagamento</label>
+            <input id="pg-data" class="field__input" type="date" [max]="hoje" [value]="dataPagamento()" (input)="dataPagamento.set(valor($event))" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="pg-obs">Observação</label>
+            <input id="pg-obs" class="field__input" type="text" maxlength="500" placeholder="Ex.: TED, comprovante nº…" [value]="observacao()" (input)="observacao.set(valor($event))" />
+          </div>
+        }
+        @case ('estornar') {
+          <p class="nota">Desfaz o pagamento de {{ r.valorTotal | currency: 'BRL' }}: os débitos voltam a ser da empresa e a fatura fica em aberto.</p>
+        }
+        @case ('cancelar') {
+          <p class="nota">Cada débito volta para o financeiro do funcionário, como se ele fosse cobrado diretamente. Use quando a fatura foi gerada por engano.</p>
+          <div class="field">
+            <label class="field__label" for="ca-motivo">Motivo <span class="field__req" aria-hidden="true">*</span></label>
+            <textarea id="ca-motivo" class="field__input area" rows="3" maxlength="300" [value]="motivo()" (input)="motivo.set(valor($event))"></textarea>
+          </div>
+        }
+        @case ('editar') {
+          <div class="field">
+            <label class="field__label" for="ed-venc">Vencimento</label>
+            <input id="ed-venc" class="field__input" type="date" [value]="vencimento()" (input)="vencimento.set(valor($event))" />
+          </div>
+          <div class="field">
+            <label class="field__label" for="ed-obs">Observação</label>
+            <textarea id="ed-obs" class="field__input area" rows="3" maxlength="500" [value]="observacao()" (input)="observacao.set(valor($event))"></textarea>
+          </div>
+        }
+        @case ('remover') {
+          @if (removendo(); as i) {
+            <p class="nota">Tirar <strong>{{ i.descricao }}</strong> ({{ i.valor | currency: 'BRL' }}) de {{ i.nome }} desta fatura? O débito volta para o financeiro do funcionário.</p>
+          }
+        }
+      }
+      @if (erro(); as m) { <app-alert tone="danger">{{ m }}</app-alert> }
+    </div>
+    <div dialog-actions>
+      <button type="button" class="btn btn--secondary btn--sm" (click)="fechar()" [disabled]="enviando()">Voltar</button>
+      <button type="button" class="btn btn--sm" [class.btn--primary]="acao() === 'pagar' || acao() === 'editar'" [class.btn--danger]="acao() === 'cancelar' || acao() === 'estornar' || acao() === 'remover'" (click)="confirmar(f)" [disabled]="enviando()">
+        @if (enviando()) { <span class="spinner" aria-hidden="true"></span> }
+        @switch (acao()) { @case ('pagar') { Confirmar pagamento } @case ('estornar') { Estornar } @case ('cancelar') { Cancelar fatura } @case ('editar') { Salvar } @case ('remover') { Remover } }
+      </button>
+    </div>
+  </app-dialog>
+}

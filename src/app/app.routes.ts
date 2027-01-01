@@ -308,6 +308,36 @@ export const routes: Routes = [
         loadComponent: () => import('./features/financas/resultado/resultado-financas').then((m) => m.ResultadoFinancasPage),
       },
       {
+        path: 'conveniadas/empresas',
+        title: pageTitle('Empresas conveniadas'),
+        loadComponent: () => import('./features/conveniadas/empresas/empresas-lista').then((m) => m.EmpresasConveniadasPage),
+      },
+      {
+        path: 'conveniadas/empresas/nova',
+        title: pageTitle('Nova empresa conveniada'),
+        loadComponent: () => import('./features/conveniadas/empresas/empresa-form').then((m) => m.EmpresaFormPage),
+      },
+      {
+        path: 'conveniadas/empresas/:id',
+        title: pageTitle('Empresa conveniada'),
+        loadComponent: () => import('./features/conveniadas/empresas/empresa-detalhe').then((m) => m.EmpresaDetalhePage),
+      },
+      {
+        path: 'conveniadas/empresas/:id/editar',
+        title: pageTitle('Editar empresa conveniada'),
+        loadComponent: () => import('./features/conveniadas/empresas/empresa-form').then((m) => m.EmpresaFormPage),
+      },
+      {
+        path: 'conveniadas/faturas',
+        title: pageTitle('Faturas de empresas conveniadas'),
+        loadComponent: () => import('./features/conveniadas/faturas/faturas-lista').then((m) => m.FaturasListaPage),
+      },
+      {
+        path: 'conveniadas/faturas/:id',
+        title: pageTitle('Fatura de empresa conveniada'),
+        loadComponent: () => import('./features/conveniadas/faturas/fatura-detalhe').then((m) => m.FaturaDetalhePage),
+      },
+      {
         path: 'financas/folha',
         title: pageTitle('Folha de pagamento'),
         loadComponent: () => import('./features/financas/folha/folhas-lista').then((m) => m.FolhasListaPage),

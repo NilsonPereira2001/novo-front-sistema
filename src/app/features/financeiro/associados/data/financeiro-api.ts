@@ -153,6 +153,8 @@ const SITUACOES: Readonly<Record<string, { rotulo: string; tom: Tom }>> = {
   'EM ABERTO': { rotulo: 'Em aberto', tom: 'danger' },
   'NÃO DEBITADO': { rotulo: 'Não debitado', tom: 'warning' },
   'EM TRANSAÇÃO ATUAL': { rotulo: 'Lançamento atual', tom: 'info' },
+  // Funcionário de empresa conveniada: quem deve é a empresa (fatura), não o associado.
+  'FATURADO À EMPRESA': { rotulo: 'Cobrado da empresa', tom: 'info' },
   PAGO: { rotulo: 'Pago', tom: 'success' },
   ANISTIADO: { rotulo: 'Anistiado', tom: 'neutral' },
   RENEGOCIADO: { rotulo: 'Renegociado', tom: 'neutral' },
@@ -160,7 +162,7 @@ const SITUACOES: Readonly<Record<string, { rotulo: string; tom: Tom }>> = {
 };
 
 /** Status que o filtro do extrato oferece (na ordem). */
-export const STATUS_EXTRATO = ['EM ABERTO', 'NÃO DEBITADO', 'EM TRANSAÇÃO ATUAL', 'PAGO', 'ANISTIADO', 'RENEGOCIADO', 'CANCELADO'] as const;
+export const STATUS_EXTRATO = ['EM ABERTO', 'NÃO DEBITADO', 'EM TRANSAÇÃO ATUAL', 'FATURADO À EMPRESA', 'PAGO', 'ANISTIADO', 'RENEGOCIADO', 'CANCELADO'] as const;
 
 export function situacao(status: string | null): { rotulo: string; tom: Tom } {
   const s = (status ?? '').trim().toUpperCase();

@@ -352,6 +352,7 @@ export function fatias(v: Valores): { pago: number; aReceber: number; atrasado: 
 
 const ROTULOS: Readonly<Record<string, string>> = {
   'EM TRANSAÇÃO ATUAL': 'A receber',
+  'FATURADO À EMPRESA': 'Cobrado da empresa',
   'EM ABERTO': 'Atrasado',
   'NÃO DEBITADO': 'Não debitado',
   PAGO: 'Pago',
@@ -368,7 +369,7 @@ export function rotuloStatus(status: string): string {
 export function tomStatus(status: string): 'ok' | 'atual' | 'atraso' | 'neutro' {
   const s = status.toUpperCase();
   if (s === 'PAGO') return 'ok';
-  if (s === 'EM TRANSAÇÃO ATUAL') return 'atual';
+  if (s === 'EM TRANSAÇÃO ATUAL' || s === 'FATURADO À EMPRESA') return 'atual';
   if (s === 'EM ABERTO' || s === 'NÃO DEBITADO') return 'atraso';
   return 'neutro';
 }

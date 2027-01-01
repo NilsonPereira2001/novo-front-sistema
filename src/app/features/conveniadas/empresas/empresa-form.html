@@ -1,0 +1,144 @@
+<a class="link-button back-link" [routerLink]="editando() ? ['/conveniadas/empresas', id()] : ['/conveniadas/empresas']"><app-icon name="arrow-left" /> {{ editando() ? 'Empresa' : 'Empresas conveniadas' }}</a>
+
+<header class="page-header">
+  <div class="page-header__text">
+    <p class="page-eyebrow">Empresas conveniadas</p>
+    <h1 class="page-title">{{ editando() ? 'Editar empresa' : 'Nova empresa conveniada' }}</h1>
+  </div>
+</header>
+
+@let e = estado();
+@if (e.status === 'error') {
+  <section class="card"><app-load-error [kind]="e.kind" (retry)="recarregar()" /></section>
+} @else if (e.status === 'loading') {
+  <section class="card"><div class="lista-carregando" aria-busy="true">Carregando…</div></section>
+} @else {
+  <form class="form" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+    <section class="card bloco" aria-labelledby="sec-empresa">
+      <h2 class="bloco__titulo" id="sec-empresa">Empresa</h2>
+      <div class="form-grid">
+        <div class="field span-8" [class.field--invalid]="problema('razaoSocial')">
+          <label class="field__label" for="f-razao">Razão social <span class="field__req" aria-hidden="true">*</span></label>
+          <input id="f-razao" class="field__input" formControlName="razaoSocial" maxlength="200" (input)="maiusculas('razaoSocial', $event)" [attr.aria-invalid]="problema('razaoSocial') ? 'true' : null" aria-describedby="f-razao-e" />
+          @if (problema('razaoSocial'); as m) { <p class="field__error" id="f-razao-e">{{ m }}</p> }
+        </div>
+        <div class="field span-4" [class.field--invalid]="problema('cnpj')">
+          <label class="field__label" for="f-cnpj">CNPJ <span class="field__req" aria-hidden="true">*</span></label>
+          <input id="f-cnpj" class="field__input" formControlName="cnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" (input)="mascararCnpj($event)" [attr.aria-invalid]="problema('cnpj') ? 'true' : null" aria-describedby="f-cnpj-e" />
+          @if (problema('cnpj'); as m) { <p class="field__error" id="f-cnpj-e">{{ m }}</p> }
+        </div>
+        <div class="field span-6">
+          <label class="field__label" for="f-fantasia">Nome fantasia</label>
+          <input id="f-fantasia" class="field__input" formControlName="nomeFantasia" maxlength="200" (input)="maiusculas('nomeFantasia', $event)" />
+        </div>
+        <div class="field span-2">
+          <label class="field__label" for="f-ie">Inscr. estadual</label>
+          <input id="f-ie" class="field__input" formControlName="inscricaoEstadual" maxlength="30" />
+        </div>
+        <div class="field span-2">
+          <label class="field__label" for="f-im">Inscr. municipal</label>
+          <input id="f-im" class="field__input" formControlName="inscricaoMunicipal" maxlength="30" />
+        </div>
+        <div class="field span-2">
+          <label class="field__label" for="f-cnae">CNAE</label>
+          <input id="f-cnae" class="field__input" formControlName="cnae" maxlength="20" />
+        </div>
+      </div>
+    </section>
+
+    <section class="card bloco" aria-labelledby="sec-convenio">
+      <h2 class="bloco__titulo" id="sec-convenio">Convênio</h2>
+      <div class="form-grid">
+        <div class="field span-3">
+          <label class="field__label" for="f-contrato">Nº do contrato</label>
+          <input id="f-contrato" class="field__input" formControlName="contrato" maxlength="60" (input)="maiusculas('contrato', $event)" />
+        </div>
+        <div class="field span-3" [class.field--invalid]="problema('dataInicio')">
+          <label class="field__label" for="f-ini">Início <span class="field__req" aria-hidden="true">*</span></label>
+          <input id="f-ini" class="field__input" type="date" formControlName="dataInicio" [attr.aria-invalid]="problema('dataInicio') ? 'true' : null" aria-describedby="f-ini-e" />
+          @if (problema('dataInicio'); as m) { <p class="field__error" id="f-ini-e">{{ m }}</p> }
+        </div>
+        <div class="field span-3" [class.field--invalid]="problema('dataFim')">
+          <label class="field__label" for="f-fim">Fim</label>
+          <input id="f-fim" class="field__input" type="date" formControlName="dataFim" [attr.disabled]="indeterminado() ? '' : null" [attr.aria-invalid]="problema('dataFim') ? 'true' : null" aria-describedby="f-fim-e" />
+          <label class="check"><input type="checkbox" formControlName="fimIndeterminado" /> Prazo indeterminado</label>
+          @if (problema('dataFim'); as m) { <p class="field__error" id="f-fim-e">{{ m }}</p> }
+        </div>
+        <div class="field span-3">
+          <label class="field__label" for="f-dia">Dia de vencimento da fatura</label>
+          <select id="f-dia" class="field__select" formControlName="diaVencimento">
+            @for (d of dias; track d) { <option [ngValue]="d">Dia {{ d }}</option> }
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="card bloco" aria-labelledby="sec-resp">
+      <h2 class="bloco__titulo" id="sec-resp">Responsável na empresa</h2>
+      <div class="form-grid">
+        <div class="field span-5">
+          <label class="field__label" for="f-resp">Nome</label>
+          <input id="f-resp" class="field__input" formControlName="nomeResponsavel" maxlength="200" (input)="maiusculas('nomeResponsavel', $event)" />
+        </div>
+        <div class="field span-3">
+          <label class="field__label" for="f-cpf">CPF</label>
+          <input id="f-cpf" class="field__input" formControlName="cpfResponsavel" inputmode="numeric" maxlength="14" autocomplete="off" [placeholder]="cpfAtual() ?? ''" aria-describedby="f-cpf-h" />
+          @if (cpfAtual()) { <p class="field__hint" id="f-cpf-h">Deixe vazio para manter o atual.</p> }
+        </div>
+        <div class="field span-4">
+          <label class="field__label" for="f-tel">Telefone</label>
+          <input id="f-tel" class="field__input" formControlName="telefoneResponsavel" inputmode="tel" maxlength="20" autocomplete="off" />
+        </div>
+        <div class="field span-6">
+          <label class="field__label" for="f-email">E-mail</label>
+          <input id="f-email" class="field__input" type="email" formControlName="emailResponsavel" maxlength="150" autocomplete="off" />
+        </div>
+      </div>
+    </section>
+
+    <section class="card bloco" aria-labelledby="sec-end">
+      <h2 class="bloco__titulo" id="sec-end">Endereço</h2>
+      <div class="form-grid">
+        <div class="field span-3">
+          <label class="field__label" for="f-cep">CEP</label>
+          <input id="f-cep" class="field__input" formControlName="cep" inputmode="numeric" maxlength="9" />
+        </div>
+        <div class="field span-7">
+          <label class="field__label" for="f-log">Logradouro</label>
+          <input id="f-log" class="field__input" formControlName="logradouro" maxlength="200" (input)="maiusculas('logradouro', $event)" />
+        </div>
+        <div class="field span-2">
+          <label class="field__label" for="f-num">Número</label>
+          <input id="f-num" class="field__input" formControlName="numero" maxlength="20" />
+        </div>
+        <div class="field span-4">
+          <label class="field__label" for="f-comp">Complemento</label>
+          <input id="f-comp" class="field__input" formControlName="complemento" maxlength="100" (input)="maiusculas('complemento', $event)" />
+        </div>
+        <div class="field span-3">
+          <label class="field__label" for="f-bairro">Bairro</label>
+          <input id="f-bairro" class="field__input" formControlName="bairro" maxlength="100" (input)="maiusculas('bairro', $event)" />
+        </div>
+        <div class="field span-3">
+          <label class="field__label" for="f-cidade">Cidade</label>
+          <input id="f-cidade" class="field__input" formControlName="cidade" maxlength="100" (input)="maiusculas('cidade', $event)" />
+        </div>
+        <div class="field span-2">
+          <label class="field__label" for="f-uf">UF</label>
+          <select id="f-uf" class="field__select" formControlName="idEstado">
+            <option [ngValue]="null">—</option>
+            @for (u of estados(); track u.id) { <option [ngValue]="u.id">{{ u.label }}</option> }
+          </select>
+        </div>
+      </div>
+    </section>
+
+    @if (erro(); as m) { <app-alert tone="danger">{{ m }}</app-alert> }
+    <div class="form-actions">
+      <a class="btn btn--secondary" [routerLink]="editando() ? ['/conveniadas/empresas', id()] : ['/conveniadas/empresas']">Cancelar</a>
+      <button type="submit" class="btn btn--primary" [disabled]="enviando()">
+        @if (enviando()) { <span class="spinner" aria-hidden="true"></span> Salvando… } @else { {{ editando() ? 'Salvar alterações' : 'Cadastrar empresa' }} }
+      </button>
+    </div>
+  </form>
+}

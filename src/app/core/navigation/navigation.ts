@@ -111,6 +111,20 @@ export const NAVIGATION: readonly NavGroup[] = [
         available: true,
       },
       {
+        label: 'Empresas conveniadas',
+        path: 'conveniadas/empresas',
+        icon: 'building',
+        description: `Empresas que pagam a mensalidade dos funcionários ${TERMOS.membrosMin}`,
+        available: true,
+      },
+      {
+        label: 'Faturas de conveniadas',
+        path: 'conveniadas/faturas',
+        icon: 'receipt',
+        description: 'Cobrança mensal das empresas conveniadas',
+        available: true,
+      },
+      {
         label: 'Lançamentos',
         path: 'financeiro/lancamentos',
         icon: 'receipt',

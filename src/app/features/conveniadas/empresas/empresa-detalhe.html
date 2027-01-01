@@ -1,0 +1,189 @@
+<a class="link-button back-link" routerLink="/conveniadas/empresas"><app-icon name="arrow-left" /> Empresas conveniadas</a>
+
+@let e = estado();
+@if (e.status === 'error') {
+  <section class="card"><app-load-error [kind]="e.kind" (retry)="recarregar()" /></section>
+} @else if (e.status === 'loading') {
+  <section class="card"><div class="lista-carregando" aria-busy="true">Carregando empresa…</div></section>
+} @else {
+  @let x = e.data;
+  <header class="page-header">
+    <div class="page-header__text">
+      <p class="page-eyebrow">Empresa conveniada · CNPJ {{ cnpj(x.cnpj) }}</p>
+      <h1 class="page-title">{{ nome(x) }}</h1>
+      <p class="page-subtitle">
+        <span class="status" [attr.data-tone]="x.situacao === 'ATIVA' ? 'success' : 'neutral'"><span class="status__dot"></span>{{ x.situacao === 'ATIVA' ? 'Convênio ativo' : 'Convênio encerrado' }}</span>
+        @if (x.nomeFantasia && x.nomeFantasia !== x.razaoSocial) { · {{ x.razaoSocial }} }
+      </p>
+    </div>
+    <div class="page-header__actions">
+      <a class="btn btn--secondary" [routerLink]="['/conveniadas/empresas', x.id, 'editar']"><app-icon name="pencil" /> Editar</a>
+      @if (x.situacao === 'ATIVA') {
+        <button type="button" class="btn btn--secondary" (click)="abrirEncerramento()">Encerrar convênio</button>
+        <button type="button" class="btn btn--primary" (click)="abrirVinculo()"><app-icon name="user-plus" /> Vincular funcionário</button>
+      } @else {
+        <button type="button" class="btn btn--primary" (click)="reativar()" [disabled]="enviando()">Reativar convênio</button>
+      }
+    </div>
+  </header>
+
+  @if (aviso(); as a) { <app-alert tone="success">{{ a }}</app-alert> }
+  @if (erro() && !vinculando() && !desvinculando() && !encerrando()) { <app-alert tone="danger">{{ erro() }}</app-alert> }
+  @if (x.situacao === 'ENCERRADA' && x.motivoEncerramento) { <app-alert tone="info">Encerrado em {{ data(x.dataFim) | date: 'dd/MM/yyyy' }}: {{ x.motivoEncerramento }}</app-alert> }
+
+  <section class="tiles" aria-label="Resumo">
+    <article class="tile card"><p class="tile__rotulo">Funcionários {{ termos.membrosMin }}</p><p class="tile__valor">{{ x.funcionarios }}</p><p class="tile__sub">vinculados à empresa</p></article>
+    <article class="tile card"><p class="tile__rotulo">Em aberto</p><p class="tile__valor">{{ x.valorEmAberto | currency: 'BRL' }}</p><p class="tile__sub">{{ x.faturasAbertas }} {{ x.faturasAbertas === 1 ? 'fatura' : 'faturas' }} (dívida da empresa)</p></article>
+    <article class="tile card"><p class="tile__rotulo">Vencimento</p><p class="tile__valor">Dia {{ x.diaVencimento ?? 10 }}</p><p class="tile__sub">de cada mês</p></article>
+  </section>
+
+  <div class="segmented" role="tablist" aria-label="Seções da empresa">
+    <button type="button" role="tab" class="segmented__item" [class.is-active]="aba() === 'funcionarios'" [attr.aria-selected]="aba() === 'funcionarios'" (click)="aba.set('funcionarios')">Funcionários</button>
+    <button type="button" role="tab" class="segmented__item" [class.is-active]="aba() === 'faturas'" [attr.aria-selected]="aba() === 'faturas'" (click)="aba.set('faturas')">Faturas</button>
+    <button type="button" role="tab" class="segmented__item" [class.is-active]="aba() === 'dados'" [attr.aria-selected]="aba() === 'dados'" (click)="aba.set('dados')">Dados do convênio</button>
+  </div>
+
+  @switch (aba()) {
+    @case ('funcionarios') {
+      <section class="card table-card">
+        <div class="toolbar">
+          <app-search-field class="busca" label="Buscar funcionário" placeholder="Nome ou CPF" [value]="filtro()" (valueChange)="buscar($event)" (clear)="buscar('')" />
+        </div>
+        @let f = funcionarios();
+        @if (f.status === 'error') {
+          <app-load-error [kind]="f.kind" (retry)="recarregar()" />
+        } @else if (f.status === 'loading') {
+          <div class="lista-carregando" aria-busy="true">Carregando funcionários…</div>
+        } @else if (f.data.itens.length === 0) {
+          <div class="state">
+            <span class="state__icon"><app-icon name="users" /></span>
+            <p class="state__title">{{ filtro() ? 'Nada encontrado' : 'Nenhum funcionário vinculado' }}</p>
+            <p class="state__text">{{ filtro() ? 'Ajuste a busca.' : 'Vincule os ' + termos.membrosMin + ' que trabalham nesta empresa: a cobrança deles passa para a fatura mensal.' }}</p>
+          </div>
+        } @else {
+          <div class="table-scroll">
+            <table class="data-table">
+              <caption class="sr-only">Funcionários vinculados</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Nome</th>
+                  <th scope="col">CPF</th>
+                  <th scope="col">Situação</th>
+                  <th scope="col"><span class="sr-only">Ações</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (p of f.data.itens; track p.idAssociado) {
+                  <tr>
+                    <td>
+                      @if (p.idPessoa) { <a class="cell-strong" [routerLink]="['/pessoas', p.idPessoa]">{{ p.nome }}</a> } @else { <span class="cell-strong">{{ p.nome }}</span> }
+                    </td>
+                    <td>{{ p.cpf ?? '—' }}</td>
+                    <td><span class="status" [attr.data-tone]="tom(p.situacao)"><span class="status__dot"></span>{{ p.situacao ?? '—' }}</span></td>
+                    <td class="acoes"><button type="button" class="btn btn--secondary btn--sm" (click)="abrirDesvinculo(p)">Desvincular</button></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <app-pagination [page]="pagina()" [size]="tamanho()" [sizeOptions]="tamanhos" (sizeChange)="tamanho.set($event); pagina.set(0)" [total]="f.data.total" [totalPages]="totalPaginas()" itemLabel="funcionários" (pageChange)="pagina.set($event)" />
+        }
+      </section>
+    }
+    @case ('faturas') { <app-lista-faturas [idEmpresa]="idNum()" /> }
+    @case ('dados') {
+      <section class="card bloco">
+        <dl class="dados">
+          <div><dt>Razão social</dt><dd>{{ x.razaoSocial }}</dd></div>
+          <div><dt>Nome fantasia</dt><dd>{{ x.nomeFantasia ?? '—' }}</dd></div>
+          <div><dt>CNPJ</dt><dd>{{ cnpj(x.cnpj) }}</dd></div>
+          <div><dt>Inscrição estadual</dt><dd>{{ x.inscricaoEstadual ?? '—' }}</dd></div>
+          <div><dt>Inscrição municipal</dt><dd>{{ x.inscricaoMunicipal ?? '—' }}</dd></div>
+          <div><dt>CNAE</dt><dd>{{ x.cnae ?? '—' }}</dd></div>
+          <div><dt>Contrato</dt><dd>{{ x.contrato ?? '—' }}</dd></div>
+          <div><dt>Início</dt><dd>{{ (data(x.dataInicio) | date: 'dd/MM/yyyy') ?? '—' }}</dd></div>
+          <div><dt>Fim</dt><dd>{{ x.fimIndeterminado || !x.dataFim ? 'Indeterminado' : (data(x.dataFim) | date: 'dd/MM/yyyy') }}</dd></div>
+          <div><dt>Responsável</dt><dd>{{ x.nomeResponsavel ?? '—' }} @if (x.cpfResponsavel) { <span class="sub">CPF {{ x.cpfResponsavel }}</span> }</dd></div>
+          <div><dt>Telefone</dt><dd>{{ x.telefoneResponsavel ?? '—' }}</dd></div>
+          <div><dt>E-mail</dt><dd>{{ x.emailResponsavel ?? '—' }}</dd></div>
+          <div class="dados__largo"><dt>Endereço</dt><dd>{{ endereco(x) }}</dd></div>
+        </dl>
+      </section>
+    }
+  }
+
+  <app-dialog [open]="vinculando()" titulo="Vincular funcionário" (closed)="vinculando.set(false)">
+    <div class="form">
+      <p class="nota">Procure o {{ termos.membroMin }} pelo nome ou CPF. Só aparecem {{ termos.membrosMin }} sem empresa e não desligados. Quem ainda não é {{ termos.membroMin }} precisa ser cadastrado antes.</p>
+      <app-search-field label="Buscar" placeholder="Nome ou CPF (mín. 3 caracteres)" [value]="busca()" (valueChange)="busca.set($event); escolhido.set(null)" (clear)="busca.set(''); escolhido.set(null)" />
+      @let c = candidatos();
+      @if (busca().trim().length >= 3) {
+        @if (c.status === 'loading') { <p class="nota" aria-busy="true">Procurando…</p> }
+        @else if (c.status === 'error') { <app-alert tone="danger">Não foi possível buscar agora.</app-alert> }
+        @else if (c.data.length === 0) { <p class="nota">Ninguém encontrado.</p> }
+        @else {
+          <ul class="escolha" role="listbox" aria-label="Resultados">
+            @for (p of c.data; track p.idAssociado) {
+              <li>
+                <button type="button" role="option" [class.is-active]="escolhido()?.idAssociado === p.idAssociado" [attr.aria-selected]="escolhido()?.idAssociado === p.idAssociado" (click)="escolhido.set(p)">
+                  <span><strong>{{ p.nome }}</strong> <span class="sub">{{ p.cpf ?? 'sem CPF' }} · {{ p.formaPagamento ?? 'sem forma de pagamento' }}</span></span>
+                  <span class="status" [attr.data-tone]="tom(p.situacao)"><span class="status__dot"></span>{{ p.situacao }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      }
+      @if (erro(); as m) { <app-alert tone="danger">{{ m }}</app-alert> }
+    </div>
+    <div dialog-actions>
+      <button type="button" class="btn btn--secondary btn--sm" (click)="vinculando.set(false)" [disabled]="enviando()">Cancelar</button>
+      <button type="button" class="btn btn--primary btn--sm" (click)="vincular()" [disabled]="enviando() || !escolhido()">
+        @if (enviando()) { <span class="spinner" aria-hidden="true"></span> } Vincular
+      </button>
+    </div>
+  </app-dialog>
+
+  <app-dialog [open]="desvinculando() !== null" titulo="Desvincular funcionário" (closed)="desvinculando.set(null)">
+    @if (desvinculando(); as p) {
+      <div class="form">
+        <p class="nota"><strong>{{ p.nome }}</strong> sai de {{ nome(x) }} e continua {{ termos.membroMin }}, pagando a mensalidade por conta própria. Débitos já faturados continuam na fatura da empresa.</p>
+        <div class="field">
+          <label class="field__label" for="dv-forma">Passa a pagar por <span class="field__req" aria-hidden="true">*</span></label>
+          <select id="dv-forma" class="field__select" (change)="idForma.set(+valor($event) || null)">
+            <option value="">— Escolha —</option>
+            @for (o of formas(); track o.id) { <option [value]="o.id">{{ o.label }}</option> }
+          </select>
+        </div>
+        @if (erro(); as m) { <app-alert tone="danger">{{ m }}</app-alert> }
+      </div>
+    }
+    <div dialog-actions>
+      <button type="button" class="btn btn--secondary btn--sm" (click)="desvinculando.set(null)" [disabled]="enviando()">Cancelar</button>
+      <button type="button" class="btn btn--primary btn--sm" (click)="desvincular()" [disabled]="enviando()">
+        @if (enviando()) { <span class="spinner" aria-hidden="true"></span> } Desvincular
+      </button>
+    </div>
+  </app-dialog>
+
+  <app-dialog [open]="encerrando()" titulo="Encerrar convênio" (closed)="encerrando.set(false)">
+    <div class="form">
+      <p class="nota">A empresa deixa de receber faturas. Funcionários ainda vinculados passam a ser cobrados diretamente no próximo lançamento; desvincule cada um para escolher a forma de pagamento. Faturas em aberto continuam devidas.</p>
+      <div class="field">
+        <label class="field__label" for="en-data">Data do encerramento</label>
+        <input id="en-data" class="field__input" type="date" [value]="dataEncerramento()" (input)="dataEncerramento.set(valor($event))" />
+      </div>
+      <div class="field">
+        <label class="field__label" for="en-motivo">Motivo</label>
+        <input id="en-motivo" class="field__input" type="text" maxlength="300" [value]="motivo()" (input)="motivo.set(valor($event))" />
+      </div>
+      @if (erro(); as m) { <app-alert tone="danger">{{ m }}</app-alert> }
+    </div>
+    <div dialog-actions>
+      <button type="button" class="btn btn--secondary btn--sm" (click)="encerrando.set(false)" [disabled]="enviando()">Voltar</button>
+      <button type="button" class="btn btn--danger btn--sm" (click)="encerrar()" [disabled]="enviando()">
+        @if (enviando()) { <span class="spinner" aria-hidden="true"></span> } Encerrar convênio
+      </button>
+    </div>
+  </app-dialog>
+}
