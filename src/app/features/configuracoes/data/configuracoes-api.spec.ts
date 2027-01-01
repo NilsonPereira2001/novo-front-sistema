@@ -12,6 +12,9 @@ import {
   toItens,
   toPaginaLog,
   toTabelas,
+  toIsencoes,
+  totalIsencoes,
+  corpoIsencao,
 } from './configuracoes-api';
 import { diasAtras } from '../components/logs-sistema';
 
@@ -118,5 +121,18 @@ describe('configurações: API', () => {
     expect(dataHoraLocal(null)).toBeNull();
     expect(formatarDataHora('2027-01-01T00:05:00')).toBe('01/01/2027 00:05');
     expect(diasAtras(30, new Date(2027, 0, 1))).toBe('2026-12-02');
+  });
+
+  it('isenções por tipo de sócio', () => {
+    const d = toIsencoes({
+      tipos: [{ id: 1, nome: 'BENEMÉRITO', associadosAtivos: 3, convenios: [10], planosSaude: true, valorIsento: 120 }, { nome: 'sem id' }],
+      convenios: [{ id: 10, nome: 'MENSALIDADE', nativo: true, valor: 40 }, { id: 11, nome: 'ODONTO', nativo: false, valor: 30 }],
+      associadosSemTipo: 2,
+    });
+    expect(d.tipos.length).toBe(1);
+    expect(totalIsencoes(d.tipos[0])).toBe(2);
+    expect(d.convenios[1].nativo).toBe(false);
+    expect(corpoIsencao([11, 10, 11], false)).toEqual({ convenios: [10, 11], planosSaude: false });
+    expect(() => toIsencoes({ tipos: [] })).toThrow();
   });
 });

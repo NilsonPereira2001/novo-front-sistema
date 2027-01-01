@@ -3,25 +3,26 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { AparenciaSistema } from './components/aparencia-sistema';
+import { IsencoesTipo } from './components/isencoes-tipo';
 import { LogsSistema } from './components/logs-sistema';
 import { TabelasApoio } from './components/tabelas-apoio';
 
-type Aba = 'tabelas' | 'aparencia' | 'logs';
+type Aba = 'tabelas' | 'isencoes' | 'aparencia' | 'logs';
 
 /**
  * Administração › Configurações: tabelas de apoio dos cadastros, cores do sistema e logs.
- * Rota: /administracao/configuracoes?aba=tabelas|aparencia|logs
- * Permissões (back): CONFIGURACOES_TABELAS, CONFIGURACOES_APARENCIA, LOGS_VER.
+ * Rota: /administracao/configuracoes?aba=tabelas|isencoes|aparencia|logs
+ * Permissões (back): CONFIGURACOES_TABELAS, CONFIGURACOES_ISENCOES, CONFIGURACOES_APARENCIA, LOGS_VER.
  */
 @Component({
   selector: 'app-configuracoes',
-  imports: [AparenciaSistema, LogsSistema, TabelasApoio],
+  imports: [AparenciaSistema, IsencoesTipo, LogsSistema, TabelasApoio],
   template: `
     <header class="page-header">
       <div class="page-header__text">
         <p class="page-eyebrow">Administração</p>
         <h1 class="page-title">Configurações</h1>
-        <p class="page-subtitle">Listas usadas nos cadastros, cores do sistema e registros de uso.</p>
+        <p class="page-subtitle">Listas usadas nos cadastros, o que não é descontado de cada tipo de sócio, cores do sistema e registros de uso.</p>
       </div>
     </header>
 
@@ -35,6 +36,7 @@ type Aba = 'tabelas' | 'aparencia' | 'logs';
 
     @switch (aba()) {
       @case ('tabelas') { <app-tabelas-apoio /> }
+      @case ('isencoes') { <app-isencoes-tipo /> }
       @case ('aparencia') { <app-aparencia-sistema /> }
       @case ('logs') { <app-logs-sistema /> }
     }
@@ -52,13 +54,14 @@ export class ConfiguracoesPage {
 
   protected readonly abas: readonly { key: Aba; nome: string }[] = [
     { key: 'tabelas', nome: 'Tabelas de apoio' },
+    { key: 'isencoes', nome: 'Descontos por tipo de sócio' },
     { key: 'aparencia', nome: 'Aparência' },
     { key: 'logs', nome: 'Logs do sistema' },
   ];
 
   protected readonly aba = computed<Aba>(() => {
     const a = this.params().get('aba');
-    return a === 'aparencia' || a === 'logs' ? a : 'tabelas';
+    return a === 'aparencia' || a === 'logs' || a === 'isencoes' ? a : 'tabelas';
   });
 
   protected trocarAba(a: Aba): void {

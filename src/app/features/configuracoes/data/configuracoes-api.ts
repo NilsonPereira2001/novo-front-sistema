@@ -26,6 +26,8 @@ export const CONFIGURACOES_API = {
   tabela: (chave: string) => `/configuracoes/tabelas/${encodeURIComponent(chave)}`,
   item: (chave: string, id: number) => `/configuracoes/tabelas/${encodeURIComponent(chave)}/${id}`,
   aparencia: '/configuracoes/aparencia',
+  isencoes: '/configuracoes/isencoes',
+  isencao: (idTipoSocio: number) => `/configuracoes/isencoes/${idTipoSocio}`,
   logs: (tipo: TipoLog) => `/configuracoes/logs/${tipo}`,
   erro: (id: number) => `/configuracoes/logs/erros/${id}`,
 } as const;
@@ -264,4 +266,59 @@ export function dataHoraLocal(iso: string | null): Date | null {
   if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], m[6] ? +m[6] : 0);
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? null : d;
+}
+
+// --- Isenções por tipo de sócio -----------------------------------------------------------
+
+export interface TipoIsencao {
+  readonly id: number;
+  readonly nome: string;
+  readonly associadosAtivos: number;
+  readonly convenios: readonly number[];
+  readonly planosSaude: boolean;
+  readonly valorIsento: number;
+}
+
+export interface ConvenioCobravel {
+  readonly id: number;
+  readonly nome: string;
+  readonly nativo: boolean;
+  readonly valor: number;
+}
+
+export interface Isencoes {
+  readonly tipos: readonly TipoIsencao[];
+  readonly convenios: readonly ConvenioCobravel[];
+  readonly associadosSemTipo: number;
+}
+
+export function toIsencoes(body: unknown): Isencoes {
+  if (!isRecord(body) || !Array.isArray(body['tipos']) || !Array.isArray(body['convenios'])) throw new UnexpectedResponseError();
+  return {
+    tipos: body['tipos'].filter(isRecord).map((r) => ({
+      id: readNumber(r, ['id']) ?? 0,
+      nome: txt(r, 'nome') ?? '—',
+      associadosAtivos: readNumber(r, ['associadosAtivos']) ?? 0,
+      convenios: Array.isArray(r['convenios']) ? r['convenios'].filter((x): x is number => typeof x === 'number') : [],
+      planosSaude: r['planosSaude'] === true,
+      valorIsento: readNumber(r, ['valorIsento']) ?? 0,
+    })).filter((t) => t.id > 0),
+    convenios: body['convenios'].filter(isRecord).map((r) => ({
+      id: readNumber(r, ['id']) ?? 0,
+      nome: txt(r, 'nome') ?? '—',
+      nativo: r['nativo'] === true,
+      valor: readNumber(r, ['valor']) ?? 0,
+    })).filter((c) => c.id > 0),
+    associadosSemTipo: readNumber(body, ['associadosSemTipo']) ?? 0,
+  };
+}
+
+/** Quantas regras o tipo tem (convênios isentos + planos). */
+export function totalIsencoes(t: Pick<TipoIsencao, 'convenios' | 'planosSaude'>): number {
+  return t.convenios.length + (t.planosSaude ? 1 : 0);
+}
+
+/** Corpo do PUT: ids únicos e ordenados. */
+export function corpoIsencao(convenios: Iterable<number>, planosSaude: boolean): { convenios: number[]; planosSaude: boolean } {
+  return { convenios: [...new Set(convenios)].sort((a, b) => a - b), planosSaude };
 }
