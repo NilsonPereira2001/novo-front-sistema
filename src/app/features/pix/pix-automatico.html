@@ -23,19 +23,15 @@
   @if (!d.ativo) {
     <app-alert tone="info" heading="Pix Automático desligado" icon="power">
       <div class="config">
-        <p class="nota">Nada é enviado ao banco. Quando a Caixa liberar o acesso, o responsável pelo servidor preenche no arquivo <code>.env</code> do sistema e reinicia:</p>
-        <ul class="vars">
-          <li><code>PIX_ATIVO=true</code></li>
-          @for (v of d.pendencias; track v) { <li><code>{{ v }}</code></li> }
-        </ul>
+        <p class="nota">Nada é enviado ao banco. Quando a Caixa liberar o acesso, preencha as credenciais e a conta em
+          <a routerLink="/administracao/configuracoes" [queryParams]="{ aba: 'pix' }">Configurações › Pix Automático</a> e ligue por lá.</p>
+        @if (d.pendencias.length > 0) { <p class="nota">Falta: {{ d.pendencias.join(', ') }}.</p> }
       </div>
     </app-alert>
   } @else if (!d.operante) {
     <app-alert tone="warning" heading="Configuração incompleta">
-      <div class="config">
-        <p class="nota">O Pix está ligado, mas faltam estes dados no <code>.env</code>:</p>
-        <ul class="vars">@for (v of d.pendencias; track v) { <li><code>{{ v }}</code></li> }</ul>
-      </div>
+      <p class="nota">Falta: {{ d.pendencias.join(', ') }}. Complete em
+        <a routerLink="/administracao/configuracoes" [queryParams]="{ aba: 'pix' }">Configurações › Pix Automático</a>.</p>
     </app-alert>
   } @else {
     <section class="card bloco pendencia">
@@ -46,6 +42,7 @@
       </div>
       <div class="form-actions">
         @if (d.webhook) { <button type="button" class="btn btn--secondary btn--sm" (click)="urlBase.set(''); erroDialogo.set(null); webhookAberto.set(true)">Registrar webhook</button> }
+        <a class="btn btn--secondary btn--sm" routerLink="/administracao/configuracoes" [queryParams]="{ aba: 'pix' }">Configurar</a>
         <button type="button" class="btn btn--secondary btn--sm" [disabled]="!!ocupado()" (click)="erroDialogo.set(null); confirmacao.set({ tipo: 'gerar' })">Gerar cobranças do mês</button>
       </div>
     </section>

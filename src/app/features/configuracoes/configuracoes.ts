@@ -5,18 +5,19 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AparenciaSistema } from './components/aparencia-sistema';
 import { IsencoesTipo } from './components/isencoes-tipo';
 import { LogsSistema } from './components/logs-sistema';
+import { PixConfig } from './components/pix-config';
 import { TabelasApoio } from './components/tabelas-apoio';
 
-type Aba = 'tabelas' | 'isencoes' | 'aparencia' | 'logs';
+type Aba = 'tabelas' | 'isencoes' | 'pix' | 'aparencia' | 'logs';
 
 /**
  * Administração › Configurações: tabelas de apoio dos cadastros, cores do sistema e logs.
- * Rota: /administracao/configuracoes?aba=tabelas|isencoes|aparencia|logs
- * Permissões (back): CONFIGURACOES_TABELAS, CONFIGURACOES_ISENCOES, CONFIGURACOES_APARENCIA, LOGS_VER.
+ * Rota: /administracao/configuracoes?aba=tabelas|isencoes|pix|aparencia|logs
+ * Permissões (back): CONFIGURACOES_TABELAS, CONFIGURACOES_ISENCOES, CONFIGURACOES_PIX, CONFIGURACOES_APARENCIA, LOGS_VER.
  */
 @Component({
   selector: 'app-configuracoes',
-  imports: [AparenciaSistema, IsencoesTipo, LogsSistema, TabelasApoio],
+  imports: [AparenciaSistema, IsencoesTipo, LogsSistema, PixConfig, TabelasApoio],
   template: `
     <header class="page-header">
       <div class="page-header__text">
@@ -37,6 +38,7 @@ type Aba = 'tabelas' | 'isencoes' | 'aparencia' | 'logs';
     @switch (aba()) {
       @case ('tabelas') { <app-tabelas-apoio /> }
       @case ('isencoes') { <app-isencoes-tipo /> }
+      @case ('pix') { <app-pix-config /> }
       @case ('aparencia') { <app-aparencia-sistema /> }
       @case ('logs') { <app-logs-sistema /> }
     }
@@ -55,13 +57,14 @@ export class ConfiguracoesPage {
   protected readonly abas: readonly { key: Aba; nome: string }[] = [
     { key: 'tabelas', nome: 'Tabelas de apoio' },
     { key: 'isencoes', nome: 'Descontos por tipo de sócio' },
+    { key: 'pix', nome: 'Pix Automático' },
     { key: 'aparencia', nome: 'Aparência' },
     { key: 'logs', nome: 'Logs do sistema' },
   ];
 
   protected readonly aba = computed<Aba>(() => {
     const a = this.params().get('aba');
-    return a === 'aparencia' || a === 'logs' || a === 'isencoes' ? a : 'tabelas';
+    return a === 'aparencia' || a === 'logs' || a === 'isencoes' || a === 'pix' ? a : 'tabelas';
   });
 
   protected trocarAba(a: Aba): void {

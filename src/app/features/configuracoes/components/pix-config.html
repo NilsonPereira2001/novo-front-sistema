@@ -1,0 +1,139 @@
+@let e = estado();
+@if (e.status === 'error') {
+  <section class="card"><app-load-error [kind]="e.kind" (retry)="recarregar()" /></section>
+} @else if (e.status === 'loading' || !atual()) {
+  <section class="card"><div class="lista-carregando" aria-busy="true">Carregando…</div></section>
+} @else {
+  @let c = atual()!;
+  <div class="pix">
+    <section class="card situacao" [class.is-on]="c.operante">
+      <div>
+        <p class="situacao__titulo">{{ c.operante ? 'Pix Automático ligado' : c.ativo ? 'Ligado, mas incompleto' : 'Pix Automático desligado' }}</p>
+        @if (c.pendencias.length > 0) { <p class="nota">Falta: {{ c.pendencias.join(', ') }}.</p> }
+        @else if (!c.operante) { <p class="nota">Tudo preenchido. Teste a conexão e depois ligue.</p> }
+        @else { <p class="nota">O sistema já fala com o banco. Acompanhe em <a routerLink="/financeiro/pix">Financeiro › Pix Automático</a>.</p> }
+      </div>
+      <button type="button" class="btn btn--secondary btn--sm" [disabled]="!!ocupado() || c.pendencias.length > 0" (click)="testar()">
+        <app-icon name="refresh-cw" /> {{ ocupado() === 'teste' ? 'Testando…' : 'Testar conexão' }}
+      </button>
+    </section>
+    @if (teste(); as t) { <app-alert [tone]="t.ok ? 'success' : 'danger'">{{ t.mensagem }}</app-alert> }
+    @if (!c.criptografiaPronta) { <app-alert tone="danger">O servidor está sem CRIPTO_CHAVE: não dá para guardar senhas e certificados.</app-alert> }
+    @if (aviso(); as a) { <app-alert tone="success">{{ a }}</app-alert> }
+    @if (erro(); as m) { <app-alert tone="danger">{{ m }}</app-alert> }
+
+    <form class="card bloco" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+      <h2 class="bloco__titulo">Acesso à API da Caixa</h2>
+      <p class="nota">Dados que a Caixa entrega ao liberar o Pix Automático. O client secret vai criptografado e não aparece de novo.</p>
+      <div class="grade">
+        <div class="field largo">
+          <label class="field__label" for="pc-api">URL da API Pix</label>
+          <input id="pc-api" class="field__input" type="url" formControlName="apiUrl" placeholder="https://… (informada pela Caixa)" [attr.aria-invalid]="form.controls.apiUrl.invalid && form.controls.apiUrl.touched" />
+          @if (form.controls.apiUrl.invalid && form.controls.apiUrl.touched) { <p class="field__error">Use um endereço https://.</p> }
+          @else if (doAmbiente(c, 'apiUrl')) { <p class="field__hint">Vindo do .env do servidor.</p> }
+        </div>
+        <div class="field largo">
+          <label class="field__label" for="pc-token">URL do token</label>
+          <input id="pc-token" class="field__input" type="url" formControlName="tokenUrl" placeholder="https://…/openid-connect/token" />
+          @if (form.controls.tokenUrl.invalid && form.controls.tokenUrl.touched) { <p class="field__error">Use um endereço https://.</p> }
+          <p class="field__hint">Caixa:
+            <button type="button" class="link-button" (click)="usarToken(tokenCaixa.homologacao)">homologação</button> ·
+            <button type="button" class="link-button" (click)="usarToken(tokenCaixa.producao)">produção</button>
+          </p>
+        </div>
+        <div class="field">
+          <label class="field__label" for="pc-cid">Client ID</label>
+          <input id="pc-cid" class="field__input" type="text" formControlName="clientId" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="pc-sec">Client secret</label>
+          <input id="pc-sec" class="field__input" type="password" formControlName="clientSecret" autocomplete="new-password" [placeholder]="c.clientSecretDefinido ? '•••••••• (guardado)' : ''" />
+          <p class="field__hint">{{ c.clientSecretDefinido ? 'Deixe em branco para manter o atual.' : 'Ainda não informado.' }}</p>
+        </div>
+      </div>
+
+      <h2 class="bloco__titulo">Conta que recebe</h2>
+      <div class="grade grade--4">
+        <div class="field">
+          <label class="field__label" for="pc-ag">Agência</label>
+          <input id="pc-ag" class="field__input" type="text" inputmode="numeric" formControlName="agencia" placeholder="4302" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="pc-cc">Conta com dígito</label>
+          <input id="pc-cc" class="field__input" type="text" inputmode="numeric" formControlName="conta" placeholder="599459353-9" />
+          @if (form.controls.conta.invalid) { <p class="field__error">Só números, ponto ou traço.</p> }
+        </div>
+        <div class="field">
+          <label class="field__label" for="pc-tipo">Tipo de conta</label>
+          <select id="pc-tipo" class="field__select" formControlName="tipoConta">
+            @for (t of tipos; track t.key) { <option [value]="t.key">{{ t.nome }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="pc-dia">Dia do vencimento</label>
+          <input id="pc-dia" class="field__input" type="number" min="1" max="28" formControlName="diaVencimento" />
+          @if (form.controls.diaVencimento.invalid) { <p class="field__error">De 1 a 28.</p> }
+        </div>
+      </div>
+      <div class="grade">
+        <div class="field">
+          <label class="field__label" for="pc-ret">Se o débito falhar</label>
+          <select id="pc-ret" class="field__select" formControlName="retentativa">
+            @for (r of retentativas; track r.key) { <option [value]="r.key">{{ r.nome }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label class="field__label" for="pc-obj">Texto que o associado vê na autorização</label>
+          <input id="pc-obj" class="field__input maiusculo" type="text" maxlength="35" formControlName="objeto" placeholder="MENSALIDADE E CONVÊNIOS" />
+          <p class="field__hint">Até 35 caracteres.</p>
+        </div>
+      </div>
+
+      <label class="check"><input type="checkbox" formControlName="ativo" /> Ligar o Pix Automático (o sistema passa a falar com o banco)</label>
+      <div class="rodape">
+        @if (c.alteradoEm) { <p class="historico">Alterado em {{ c.alteradoEm | date: 'dd/MM/yyyy HH:mm' }}@if (c.alteradoPor) { por {{ c.alteradoPor }} }</p> }
+        <button type="submit" class="btn btn--primary" [disabled]="salvando() || !!ocupado()">{{ salvando() ? 'Salvando…' : 'Salvar' }}</button>
+      </div>
+    </form>
+
+    <section class="card bloco">
+      <h2 class="bloco__titulo">Certificado digital</h2>
+      <p class="nota">Arquivo .p12 ou .pfx do certificado usado na conexão com a Caixa, se ela exigir. Fica criptografado no servidor.</p>
+      @if (c.certificado) {
+        <div class="cert">
+          <app-icon name="key" />
+          <div>
+            <strong>{{ c.certificado }}</strong>
+            <span class="sub">@if (c.certificadoValidade) { Válido até {{ c.certificadoValidade | date: 'dd/MM/yyyy' }} · }{{ c.certificadoSenhaDefinida ? 'com senha' : 'sem senha' }}{{ doAmbiente(c, 'certificado') ? ' · vindo do .env' : '' }}</span>
+          </div>
+          @if (!doAmbiente(c, 'certificado')) { <button type="button" class="btn btn--secondary btn--sm" [disabled]="!!ocupado()" (click)="removerCert()">Remover</button> }
+        </div>
+      }
+      <div class="grade">
+        <div class="field">
+          <label class="field__label" for="pc-cert">{{ c.certificado ? 'Trocar certificado' : 'Arquivo do certificado' }}</label>
+          <input #arqCert id="pc-cert" class="field__input" type="file" accept=".p12,.pfx" (change)="escolherCert($event)" />
+        </div>
+        <div class="field">
+          <label class="field__label" for="pc-csen">Senha do certificado</label>
+          <input id="pc-csen" class="field__input" type="password" autocomplete="new-password" [value]="senhaCert()" (input)="senhaCert.set(valor($event))" />
+        </div>
+      </div>
+      @if (erroCert(); as m) { <app-alert tone="danger">{{ m }}</app-alert> }
+      <div class="rodape">
+        <span></span>
+        <button type="button" class="btn btn--secondary" [disabled]="!arquivo() || !!ocupado()" (click)="enviarCert(arqCert)"><app-icon name="upload" /> {{ ocupado() === 'cert' ? 'Enviando…' : 'Guardar certificado' }}</button>
+      </div>
+    </section>
+
+    <section class="card bloco">
+      <h2 class="bloco__titulo">Confirmações automáticas (webhook)</h2>
+      <p class="nota">Com o webhook, o banco avisa na hora quando um associado autoriza ou paga. Sem ele, o sistema consulta o banco a cada 30 minutos.
+        O sistema gera um segredo, que não aparece na tela. Depois registre o endereço na tela <a routerLink="/financeiro/pix">Pix Automático</a>.</p>
+      <div class="rodape">
+        <p class="historico">{{ c.webhookDefinido ? 'Segredo gerado.' : 'Nenhum segredo gerado.' }}</p>
+        <button type="button" class="btn btn--secondary" [disabled]="!!ocupado()" (click)="gerarWebhook(c.webhookDefinido)">{{ c.webhookDefinido ? 'Gerar novo segredo' : 'Gerar segredo' }}</button>
+      </div>
+    </section>
+  </div>
+}
