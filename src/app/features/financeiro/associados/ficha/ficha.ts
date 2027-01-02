@@ -20,6 +20,7 @@ import { FichaFinanceira, LancamentoFin, periodoPadrao, situacao, somar } from '
 import { FinanceiroService } from '../data/financeiro.service';
 import { AnistiarDialog, CreditoDialog, ExtratoPdfDialog, PagarDialog } from './dialogos';
 import { FinExtrato } from './extrato';
+import { FormaDescontoCard } from './forma-desconto';
 
 type Aba = 'debitos' | 'atual' | 'extrato' | 'convenios' | 'acordos';
 const ABAS: readonly { key: Aba; titulo: string; icon: IconName }[] = [
@@ -38,6 +39,7 @@ const ABAS: readonly { key: Aba; titulo: string; icon: IconName }[] = [
 @Component({
   selector: 'app-fin-ficha',
   imports: [
+    FormaDescontoCard,
     CurrencyPipe,
     DatePipe,
     RouterLink,
